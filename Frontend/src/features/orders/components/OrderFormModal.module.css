@@ -3,19 +3,70 @@
 }
 
 .form :global(.ant-divider) {
-  margin: 8px 0 14px;
+  margin: 24px 0 14px;
+}
+
+.form :global(.ant-divider:first-child) {
+  margin-top: 0;
+}
+
+.form :global(.ant-divider-inner-text) {
+  padding-inline-start: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
 }
 
 .hint {
   font-size: 12px;
 }
 
-.selectedCustomerTag {
-  display: inline-flex;
+.selectedCustomerCard {
+  display: flex;
   align-items: center;
+  gap: 16px;
   margin-bottom: 16px;
-  padding: 4px 10px;
-  font-size: 13px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 10px;
+  background: var(--color-primary-soft, var(--color-surface));
+  border: 1px solid var(--color-border);
+}
+
+.selectedCustomerInfo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.selectedCustomerName {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.selectedCustomerPhone {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.selectedCustomerPoints {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  padding-right: 16px;
+  border-right: 1px solid var(--color-border);
+}
+
+.pointsLabel {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.pointsValue {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--color-primary);
 }
 
 .historyTimeline {
@@ -24,4 +75,29 @@
 
 .historyMeta {
   font-size: 12px;
+}
+
+.body {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.formCol {
+  flex: 1;
+  min-width: 0;
+}
+
+.historyCol {
+  width: 260px;
+  flex-shrink: 0;
+  padding-left: 24px;
+  border-left: 1px solid var(--color-border);
+}
+
+.historyCol :global(.ant-divider-inner-text) {
+  padding-inline-start: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
 }

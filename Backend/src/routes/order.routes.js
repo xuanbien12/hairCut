@@ -34,6 +34,9 @@ router.patch(
   orderController.updateDeliveryStatus
 );
 router.patch("/:id/payment", updatePaymentValidator, validate, orderController.updatePayment);
-router.delete("/:id", authorize(ROLES.ADMIN), orderController.deleteOrder);
+// Không giới hạn admin — nhân viên (role user) là người trực tiếp quản lý
+// đơn hàng ở trang Staff/Orders nên cũng cần xóa được, giống các thao tác
+// tạo/sửa đơn khác ở trên.
+router.delete("/:id", orderController.deleteOrder);
 
 module.exports = router;

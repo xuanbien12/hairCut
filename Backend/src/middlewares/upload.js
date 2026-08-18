@@ -1,21 +1,20 @@
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
-
-const UPLOAD_DIR = path.join(__dirname, "..", "..", "uploads");
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-}
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const cloudinary = require("../config/cloudinary");
 
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${unique}${ext}`);
+const storage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: "haircut",
+    allowed_formats: ["jpg", "jpeg", "png", "webp", "gif"],
+    // Cloudinary tự nén ảnh theo chất lượng cảm quan (không nén cứng theo %
+    // cố định như vậy sẽ dễ vỡ ảnh) + tự chọn định dạng nhẹ nhất mà trình
+    // duyệt hỗ trợ (VD trả về webp/avif) — giảm dung lượng lưu trữ mà mắt
+    // thường không thấy khác biệt.
+    transformation: [{ quality: "auto:good", fetch_format: "auto" }],
   },
 });
 

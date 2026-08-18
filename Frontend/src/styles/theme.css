@@ -23,10 +23,13 @@
 :root[data-theme='white'] {
   /* antd default primary (blue) — kept stock, not custom. */
   --color-primary: #1677ff;
+  /* Tinted primary — active sidebar-menu pill background. */
+  --color-primary-soft: #e8f1ff;
 }
 
 :root[data-theme='pink'] {
-  --color-primary: #d6336c;
+  --color-primary: #ffc2d1;
+  --color-primary-soft: #fff0f4;
 }
 
 :root[data-theme='black'] {
@@ -37,6 +40,7 @@
   --color-border: #2e2b31;
   --color-primary: #ff6fa5;
   --color-primary-contrast: #1a1420;
+  --color-primary-soft: #2e1c26;
 }
 
 :root {

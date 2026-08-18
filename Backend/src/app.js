@@ -1,5 +1,4 @@
 const express = require("express");
-const path = require("path");
 const cors = require("cors");
 const morgan = require("morgan");
 const env = require("./config/env");
@@ -19,9 +18,6 @@ if (env.nodeEnv !== "test") {
 app.get("/health", (req, res) => {
   res.status(200).json({ success: true, message: "OK" });
 });
-
-// Ảnh upload (đơn hàng, ...) — file tĩnh phục vụ trực tiếp, không qua /api.
-app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
 
 app.use("/api", routes);
 

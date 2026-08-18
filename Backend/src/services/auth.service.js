@@ -38,7 +38,10 @@ class AuthService {
   }
 
   async login({ identifier, password }) {
-    const user = await userRepository.findByEmailOrUsernameWithPassword(identifier);
+    // username/email luôn được lưu lowercase (xem user.model.js) nên phải
+    // chuẩn hóa identifier trước khi so khớp, nếu không tài khoản có chữ hoa
+    // sẽ báo sai mật khẩu dù nhập đúng.
+    const user = await userRepository.findByEmailOrUsernameWithPassword(identifier.toLowerCase());
     if (!user) {
       throw ApiError.unauthorized("Tài khoản hoặc mật khẩu không đúng");
     }

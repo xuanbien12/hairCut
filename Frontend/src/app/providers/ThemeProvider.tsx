@@ -1,4 +1,5 @@
 import { ConfigProvider } from 'antd'
+import viVN from 'antd/locale/vi_VN'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { antdThemes, DEFAULT_THEME, THEME_NAMES, type ThemeName } from '@/styles/theme.tokens'
 import { ThemeContext } from './ThemeContext'
@@ -24,7 +25,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={value}>
-      <ConfigProvider theme={antdThemes[theme]}>{children}</ConfigProvider>
+      <ConfigProvider theme={antdThemes[theme]} locale={viVN}>
+        {children}
+      </ConfigProvider>
     </ThemeContext.Provider>
   )
 }

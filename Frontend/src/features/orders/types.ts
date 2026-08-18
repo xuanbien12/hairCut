@@ -27,7 +27,7 @@ export type OrderCustomer = {
 
 export type OrderSummary = {
   subtotal: number
-  discount: number
+  /** Phí vận chuyển, tính bằng USD (giống totalUSD). */
   shipping: number
   /** Số tiền khách trả, tính bằng USD — ô nhập chính. */
   totalUSD: number
@@ -65,11 +65,13 @@ export type Order = {
   summary: OrderSummary
   /** % hoa hồng nhập tay cho đơn này (0–100) — mỗi đơn có thể khác nhau. */
   commissionPercent: number
-  /** Tiền hoa hồng (VNĐ) — server tự tính = summary.totalVND * commissionPercent / 100, không nhập trực tiếp. */
+  /** Tiền hoa hồng (VNĐ) — server tự tính = (totalVND - shipping*exchangeRate) * commissionPercent / 100, không nhập trực tiếp. */
   commission: number
   status: OrderStatus
   deliveryStatus: DeliveryStatus
+  /** Số tiền khách đã trả, tính bằng USD (giống totalUSD). */
   paidAmount: number
+  /** Công nợ (VNĐ) — server tự tính = totalVND - paidAmount*exchangeRate. */
   balance: number
   notes?: string
   images: string[]
@@ -99,6 +101,8 @@ export type OrderListResult = {
 export type CreateOrderPayload = {
   /** Bỏ trống để backend tự sinh dạng ORD-0001. */
   orderId?: string
+  /** Cho phép nhập đơn quá khứ — bỏ trống thì backend dùng thời điểm hiện tại. */
+  createdAt?: string
   deliveryDate?: string
   customer: OrderCustomer
   /** Nguồn khách (Facebook, Zalo, giới thiệu...) — tùy chọn. */

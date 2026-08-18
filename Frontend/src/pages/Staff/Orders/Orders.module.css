@@ -1,15 +1,21 @@
+.pageTitle {
+  margin: 0 0 16px !important;
+}
+
 .toolbar {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
 }
 
 .searchInput {
@@ -33,5 +39,21 @@
 
 .customerPhone {
   color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.imageCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.imageThumb {
+  border-radius: 6px;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.imageCount {
   font-size: 12px;
 }

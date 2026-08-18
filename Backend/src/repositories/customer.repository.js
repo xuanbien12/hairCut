@@ -27,6 +27,21 @@ class CustomerRepository {
 
     return { customers, total };
   }
+
+  async updateById(id, updateData) {
+    return Customer.findByIdAndUpdate(id, updateData, { new: true, runValidators: true });
+  }
+
+  async deleteById(id) {
+    return Customer.findByIdAndDelete(id);
+  }
+
+  /** Cộng/trừ điểm tích lũy — dùng $inc để tránh race-condition khi nhiều
+   * đơn của cùng khách đổi trạng thái gần nhau. delta có thể âm. */
+  async incrementPoints(id, delta) {
+    if (!delta) return;
+    return Customer.findByIdAndUpdate(id, { $inc: { points: delta } }, { new: true });
+  }
 }
 
 module.exports = new CustomerRepository();

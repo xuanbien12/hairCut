@@ -26,7 +26,10 @@ const adminUpdateUserValidator = [
     .withMessage("Tên đăng nhập chỉ gồm chữ, số, dấu gạch dưới hoặc dấu chấm"),
   body("fullName").optional().trim().notEmpty().withMessage("Họ và tên không được để trống"),
   body("email").optional().trim().isEmail().withMessage("Email không hợp lệ").normalizeEmail(),
-  body("avatar").optional().isURL().withMessage("Ảnh đại diện phải là một URL hợp lệ"),
+  body("avatar")
+    .optional()
+    .isURL({ require_tld: false })
+    .withMessage("Ảnh đại diện phải là một URL hợp lệ"),
   body("password").optional().isLength({ min: 6 }).withMessage("Mật khẩu phải có ít nhất 6 ký tự"),
   body("isActive").optional().isBoolean().withMessage("isActive phải là true hoặc false"),
   body("role")
@@ -46,7 +49,10 @@ const updateProfileValidator = [
     .withMessage("Tên đăng nhập chỉ gồm chữ, số, dấu gạch dưới hoặc dấu chấm"),
   body("fullName").optional().trim().notEmpty().withMessage("Họ và tên không được để trống"),
   body("email").optional().trim().isEmail().withMessage("Email không hợp lệ").normalizeEmail(),
-  body("avatar").optional().isURL().withMessage("Ảnh đại diện phải là một URL hợp lệ"),
+  body("avatar")
+    .optional()
+    .isURL({ require_tld: false })
+    .withMessage("Ảnh đại diện phải là một URL hợp lệ"),
   baseSalaryValidator,
 ];
 

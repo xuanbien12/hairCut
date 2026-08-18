@@ -17,15 +17,13 @@ type OrderPaymentModalProps = {
   onSubmit: (paidAmount: number) => void
 }
 
-const moneyFormatter = (value: number | string | undefined) =>
-  `${value ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-const moneyParser = (value: string | undefined) => Number((value ?? '0').replace(/,/g, ''))
-
-/** Quick modal to update how much a customer has paid so far — recomputes balance server-side. */
+/** Quick modal to update how much a customer has paid so far (tính bằng
+ * USD) — server tự quy đổi VNĐ theo exchangeRate của đơn để tính lại công nợ. */
 export function OrderPaymentModal({ open, order, loading, onCancel, onSubmit }: OrderPaymentModalProps) {
   const [form] = Form.useForm<OrderPaymentFormValues>()
   const watchedPaidAmount = Form.useWatch('paidAmount', form)
-  const balancePreview = (order?.summary.totalVND ?? 0) - (watchedPaidAmount ?? 0)
+  const exchangeRate = order?.summary.exchangeRate ?? 0
+  const balancePreview = (order?.summary.totalVND ?? 0) - (watchedPaidAmount ?? 0) * exchangeRate
 
   useEffect(() => {
     if (open && order) {
@@ -57,22 +55,17 @@ export function OrderPaymentModal({ open, order, loading, onCancel, onSubmit }: 
             onFinish={(values) => onSubmit(values.paidAmount)}
           >
             <Form.Item
-              label="Tổng số tiền khách đã trả (tính đến hiện tại)"
+              label="Tổng số tiền khách đã trả (USD, tính đến hiện tại)"
               name="paidAmount"
-              tooltip="Đây là tổng lũy kế đã thanh toán, không phải số tiền vừa trả thêm."
+              tooltip="Đây là tổng lũy kế đã thanh toán tính bằng USD, không phải số tiền vừa trả thêm."
               rules={[{ required: true, message: 'Vui lòng nhập số tiền đã thanh toán' }]}
               extra={
                 <Text type={balancePreview > 0 ? 'danger' : 'secondary'} style={{ fontSize: 12 }}>
-                  Công nợ sau khi lưu = Tổng tiền − Đã thanh toán ≈ {formatVND(balancePreview)}
+                  Công nợ sau khi lưu ≈ {formatVND(balancePreview)}
                 </Text>
               }
             >
-              <InputNumber
-                min={0}
-                style={{ width: '100%' }}
-                formatter={moneyFormatter}
-                parser={moneyParser}
-              />
+              <InputNumber min={0} step={0.01} style={{ width: '100%' }} placeholder="0" />
             </Form.Item>
           </Form>
         </>

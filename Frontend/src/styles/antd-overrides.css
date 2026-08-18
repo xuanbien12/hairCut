@@ -14,30 +14,83 @@
 .ant-input-affix-wrapper,
 .ant-picker,
 .ant-select:not(.ant-select-customize-input) .ant-select-selector {
-  background: var(--color-surface) !important;
+  background: var(--color-bg) !important;
   border-color: var(--color-border) !important;
   box-shadow: none !important;
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out !important;
 }
 
 .ant-input:hover,
+.ant-input-number:hover,
+.ant-input-affix-wrapper:hover,
+.ant-picker:hover,
+.ant-select:not(.ant-select-customize-input):hover .ant-select-selector {
+  background: var(--color-bg) !important;
+  border-color: var(--color-primary) !important;
+}
+
 .ant-input:focus,
 .ant-input-focused,
-.ant-input-number:hover,
 .ant-input-number-focused,
-.ant-input-affix-wrapper:hover,
 .ant-input-affix-wrapper-focused,
-.ant-picker:hover,
 .ant-picker-focused,
-.ant-select:not(.ant-select-customize-input):hover .ant-select-selector,
 .ant-select-focused:not(.ant-select-customize-input) .ant-select-selector {
-  background: var(--color-surface) !important;
+  background: var(--color-bg) !important;
   border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 3px var(--color-primary-soft) !important;
 }
 
 .ant-input::placeholder,
 .ant-input-number-input::placeholder,
 .ant-picker-input input::placeholder {
   font-style: italic;
+}
+
+/*
+ * Disabled inputs: our rules above force background to var(--color-bg) on
+ * every state, which erased antd's default disabled look (fields ended up
+ * looking almost identical to editable ones). Give disabled fields a
+ * visibly muted fill + text + "not-allowed" cursor instead.
+ */
+.ant-input-disabled,
+.ant-input-number-disabled,
+.ant-input-number-disabled .ant-input-number-input,
+.ant-input-affix-wrapper-disabled,
+.ant-picker-disabled,
+.ant-select-disabled:not(.ant-select-customize-input) .ant-select-selector {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text-muted) !important;
+  cursor: not-allowed !important;
+}
+
+.ant-input-disabled:hover,
+.ant-input-number-disabled:hover,
+.ant-input-affix-wrapper-disabled:hover,
+.ant-picker-disabled:hover,
+.ant-select-disabled:not(.ant-select-customize-input):hover .ant-select-selector {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+}
+
+.ant-input-disabled::placeholder,
+.ant-input-number-disabled .ant-input-number-input::placeholder {
+  color: var(--color-text-muted) !important;
+}
+
+/*
+ * Chrome/Edge autofill paints its own (often blue/yellow) background that
+ * ignores our theme — force it back to the input's own bg so an autofilled
+ * field (e.g. saved username/password) doesn't look darker than the rest.
+ */
+.ant-input:-webkit-autofill,
+.ant-input:-webkit-autofill:hover,
+.ant-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text) !important;
+  box-shadow: 0 0 0 1000px var(--color-bg) inset !important;
+  transition: background-color 9999s ease-in-out 0s;
 }
 
 /*

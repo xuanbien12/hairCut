@@ -4,6 +4,7 @@ const customerRepository = require("../repositories/customer.repository");
 const Counter = require("../models/counter.model");
 const ApiError = require("../utils/ApiError");
 const pick = require("../utils/pick");
+const { deleteImages } = require("../utils/cloudinaryImages");
 const { ROLES } = require("../constants/roles");
 const { ORDER_STATUS, DELIVERY_STATUS } = require("../constants/order");
 
@@ -43,9 +44,10 @@ function withItemSubtotals(items) {
  * Nếu payload có customer.customerId -> dùng lại khách hàng đã có (tên/SĐT
  * luôn lấy theo bản ghi Customer thật, bỏ qua name/phone client gửi lên để
  * tránh sai lệch dữ liệu). Nếu không có customerId -> tạo khách hàng mới
- * ngay từ name/phone trong payload.
+ * ngay từ name/phone trong payload. `source` (nguồn khách của đơn này) luôn
+ * được lưu/cập nhật vào chính hồ sơ Customer nếu có truyền lên.
  */
-async function resolveCustomer(customerPayload) {
+async function resolveCustomer(customerPayload, source) {
   if (!customerPayload) {
     throw ApiError.badRequest("Thiếu thông tin khách hàng");
   }
@@ -54,6 +56,9 @@ async function resolveCustomer(customerPayload) {
     const customer = await customerRepository.findById(customerPayload.customerId);
     if (!customer) {
       throw ApiError.notFound("Không tìm thấy khách hàng");
+    }
+    if (source) {
+      await customerRepository.updateById(customer._id, { source });
     }
     return {
       customerId: customer._id,
@@ -66,6 +71,7 @@ async function resolveCustomer(customerPayload) {
   const created = await customerRepository.create({
     name: customerPayload.name,
     phone: customerPayload.phone,
+    source,
   });
   return {
     customerId: created._id,
@@ -94,7 +100,7 @@ class OrderService {
       throw ApiError.notFound("Không tìm thấy nhân viên bán hàng");
     }
     const salesperson = { staffId: staff._id, name: staff.fullName };
-    const customer = await resolveCustomer(payload.customer);
+    const customer = await resolveCustomer(payload.customer, payload.source);
     const actor = await getActor(currentUser);
 
     const orderId = payload.orderId || (await generateOrderId());
@@ -105,9 +111,12 @@ class OrderService {
     const status = payload.status || ORDER_STATUS.PENDING;
     const deliveryStatus = payload.deliveryStatus || DELIVERY_STATUS.PENDING;
     const now = new Date();
+    // Cho phép nhập lại đơn quá khứ — nếu không truyền thì dùng thời điểm hiện tại (mặc định của mongoose timestamps).
+    const createdAt = payload.createdAt ? new Date(payload.createdAt) : now;
 
     const order = await orderRepository.create({
       orderId,
+      createdAt,
       deliveryDate: payload.deliveryDate,
       salesperson,
       customer,
@@ -115,7 +124,8 @@ class OrderService {
       items,
       summary: {
         subtotal: payload.summary?.subtotal ?? itemsSubtotal,
-        discount: payload.summary?.discount ?? 0,
+        // Phí vận chuyển tính bằng USD — pre("save") tự quy đổi VNĐ theo
+        // exchangeRate khi tính hoa hồng (xem order.model.js).
         shipping: payload.summary?.shipping ?? 0,
         totalUSD,
         exchangeRate,
@@ -124,8 +134,10 @@ class OrderService {
       commissionPercent: payload.commissionPercent ?? 0,
       status,
       deliveryStatus,
+      // paidAmount tính bằng USD — balance/commission được pre("save") tự
+      // tính lại theo đúng công thức mới (xem order.model.js), không cần set
+      // tường minh ở đây.
       paidAmount,
-      balance: totalVND - paidAmount,
       notes: payload.notes,
       images: payload.images,
       statusHistory: [
@@ -180,7 +192,7 @@ class OrderService {
     const updateData = pick(payload, ORDER_UPDATABLE_FIELDS);
 
     if (updateData.customer) {
-      updateData.customer = await resolveCustomer(updateData.customer);
+      updateData.customer = await resolveCustomer(updateData.customer, updateData.source);
     }
 
     if (updateData.items) {
@@ -195,16 +207,31 @@ class OrderService {
       const mergedSummary = { ...existingSummary, ...updateData.summary };
       mergedSummary.totalVND = (mergedSummary.totalUSD || 0) * (mergedSummary.exchangeRate || 0);
       updateData.summary = mergedSummary;
-      updateData.balance = mergedSummary.totalVND - order.paidAmount;
+      // paidAmount tính bằng USD -> quy đổi VNĐ theo tỉ giá hiện tại của đơn.
+      updateData.balance = mergedSummary.totalVND - (order.paidAmount || 0) * mergedSummary.exchangeRate;
     }
 
     if (updateData.summary || updateData.commissionPercent !== undefined) {
-      const totalVND = updateData.summary?.totalVND ?? order.summary.totalVND;
+      const summaryForCalc = updateData.summary || order.summary;
+      const totalVND = summaryForCalc.totalVND;
+      const exchangeRate = summaryForCalc.exchangeRate || 0;
+      const shippingVND = (summaryForCalc.shipping || 0) * exchangeRate;
       const commissionPercent = updateData.commissionPercent ?? order.commissionPercent;
-      updateData.commission = (totalVND * commissionPercent) / 100;
+      updateData.commission = ((totalVND - shippingVND) * commissionPercent) / 100;
     }
 
+    // Ảnh bị gỡ khỏi đơn lúc sửa (có trong ảnh cũ nhưng không còn trong danh
+    // sách ảnh mới gửi lên) -> xóa luôn khỏi Cloudinary, tránh ảnh rác.
+    const removedImages = updateData.images
+      ? (order.images || []).filter((url) => !updateData.images.includes(url))
+      : [];
+
     const updated = await orderRepository.updateById(id, updateData);
+
+    if (removedImages.length > 0) {
+      await deleteImages(removedImages);
+    }
+
     return updated.toSafeObject();
   }
 
@@ -215,9 +242,33 @@ class OrderService {
     }
 
     const actor = await getActor(currentUser);
+    const setFields = { status };
+
+    // Điểm tích lũy của khách = tổng tiền (USD) của đơn — cộng khi đơn CHUYỂN
+    // SANG "completed", trừ lại đúng số điểm đã cộng (không tính lại theo
+    // totalUSD hiện tại — tránh sai lệch nếu đơn bị sửa sau khi hoàn thành)
+    // khi đơn RỜI KHỎI "completed".
+    const wasCompleted = order.status === ORDER_STATUS.COMPLETED;
+    const willBeCompleted = status === ORDER_STATUS.COMPLETED;
+    const customerId = order.customer?.customerId;
+
+    if (!wasCompleted && willBeCompleted) {
+      const points = order.summary?.totalUSD || 0;
+      setFields.pointsAwarded = points;
+      if (points > 0 && customerId) {
+        await customerRepository.incrementPoints(customerId, points);
+      }
+    } else if (wasCompleted && !willBeCompleted) {
+      const points = order.pointsAwarded || 0;
+      setFields.pointsAwarded = 0;
+      if (points > 0 && customerId) {
+        await customerRepository.incrementPoints(customerId, -points);
+      }
+    }
+
     const updated = await orderRepository.pushStatusHistory(
       id,
-      { status },
+      setFields,
       { field: "status", value: status, changedAt: new Date(), changedBy: actor }
     );
     return updated.toSafeObject();
@@ -249,7 +300,9 @@ class OrderService {
       throw ApiError.notFound("Không tìm thấy đơn hàng");
     }
 
-    const balance = (order.summary?.totalVND || 0) - paidAmount;
+    // paidAmount tính bằng USD -> quy đổi VNĐ theo tỉ giá của đơn để tính công nợ.
+    const exchangeRate = order.summary?.exchangeRate || 0;
+    const balance = (order.summary?.totalVND || 0) - paidAmount * exchangeRate;
     const updated = await orderRepository.updateById(id, { paidAmount, balance });
     return updated.toSafeObject();
   }
@@ -260,6 +313,9 @@ class OrderService {
       throw ApiError.notFound("Không tìm thấy đơn hàng");
     }
     await orderRepository.deleteById(id);
+    if (order.images?.length > 0) {
+      await deleteImages(order.images);
+    }
   }
 
   async getUnpaidOrders() {

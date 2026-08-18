@@ -34,3 +34,10 @@ export type UpdateUserPayload = Partial<{
   password: string
   baseSalary: number
 }>
+
+/** Self-service: chỉ những field người dùng được phép tự sửa (không role/isActive/username/baseSalary). */
+export type UpdateMyProfilePayload = Partial<{
+  fullName: string
+  email: string
+  avatar: string
+}>

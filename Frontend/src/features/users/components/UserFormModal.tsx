@@ -1,4 +1,4 @@
-import { Col, Form, Input, InputNumber, Modal, Radio, Row, Switch } from 'antd'
+import { Col, Form, Input, Modal, Radio, Row, Switch } from 'antd'
 import { useEffect } from 'react'
 import type { User } from '../types'
 
@@ -9,7 +9,6 @@ export type UserFormValues = {
   password?: string
   role: 'user' | 'admin'
   isActive: boolean
-  baseSalary?: number
 }
 
 type UserFormModalProps = {
@@ -42,10 +41,9 @@ export function UserFormModal({
             email: initialUser.email,
             role: initialUser.role,
             isActive: initialUser.isActive,
-            baseSalary: initialUser.baseSalary,
             password: undefined,
           }
-        : { role: 'user', isActive: true, baseSalary: 0 },
+        : { role: 'user', isActive: true },
     )
   }, [open, initialUser, form])
 
@@ -111,22 +109,6 @@ export function UserFormModal({
             </Form.Item>
           </Col>
 
-          <Col span={12}>
-            <Form.Item
-              label="Lương cơ bản (VNĐ)"
-              name="baseSalary"
-              rules={[{ type: 'number', min: 0, message: 'Lương cơ bản không được âm' }]}
-            >
-              <InputNumber<number>
-                min={0}
-                step={100000}
-                style={{ width: '100%' }}
-                formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                parser={(value) => Number(value?.replace(/,/g, '') ?? 0)}
-                placeholder="0"
-              />
-            </Form.Item>
-          </Col>
           <Col span={12}>
             <Form.Item label="Kích hoạt tài khoản" name="isActive" valuePropName="checked">
               <Switch />

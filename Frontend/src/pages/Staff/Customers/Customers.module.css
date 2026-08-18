@@ -1,4 +1,22 @@
+.pageTitle {
+  margin: 0 0 16px !important;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 .searchInput {
   max-width: 320px;
-  margin-bottom: 16px;
+  flex: 1 1 220px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
 }

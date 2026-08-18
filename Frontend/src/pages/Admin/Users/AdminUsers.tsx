@@ -130,42 +130,41 @@ export function AdminUsers() {
   return (
     <div>
       <div className={styles.toolbar}>
+        <div className={styles.filters}>
+          <Input.Search
+            allowClear
+            placeholder="Tìm theo username, họ tên, email"
+            className={styles.searchInput}
+            onSearch={(value) => updateFilters({ search: value || undefined })}
+          />
+          <Select
+            allowClear
+            placeholder="Vai trò"
+            className={styles.filterSelect}
+            options={
+              [
+                { label: 'Quản trị viên', value: 'admin' },
+                { label: 'Khách hàng', value: 'user' },
+              ] as const
+            }
+            onChange={(value) => updateFilters({ role: value })}
+          />
+          <Select
+            allowClear
+            placeholder="Trạng thái"
+            className={styles.filterSelect}
+            options={
+              [
+                { label: 'Đang hoạt động', value: 'true' },
+                { label: 'Đã khóa', value: 'false' },
+              ] as const
+            }
+            onChange={(value) => updateFilters({ isActive: value === undefined ? undefined : value === 'true' })}
+          />
+        </div>
         <Button type="primary" onClick={openCreateModal}>
           Thêm người dùng
         </Button>
-      </div>
-
-      <div className={styles.filters}>
-        <Input.Search
-          allowClear
-          placeholder="Tìm theo username, họ tên, email"
-          className={styles.searchInput}
-          onSearch={(value) => updateFilters({ search: value || undefined })}
-        />
-        <Select
-          allowClear
-          placeholder="Vai trò"
-          className={styles.filterSelect}
-          options={
-            [
-              { label: 'Quản trị viên', value: 'admin' },
-              { label: 'Khách hàng', value: 'user' },
-            ] as const
-          }
-          onChange={(value) => updateFilters({ role: value })}
-        />
-        <Select
-          allowClear
-          placeholder="Trạng thái"
-          className={styles.filterSelect}
-          options={
-            [
-              { label: 'Đang hoạt động', value: 'true' },
-              { label: 'Đã khóa', value: 'false' },
-            ] as const
-          }
-          onChange={(value) => updateFilters({ isActive: value === undefined ? undefined : value === 'true' })}
-        />
       </div>
 
       <Table

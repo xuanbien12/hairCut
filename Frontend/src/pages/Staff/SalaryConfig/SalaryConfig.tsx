@@ -115,7 +115,7 @@ export function SalaryConfig() {
         cấu hình lại từ tháng đó, các bảng lương đã lập trước đó không đổi.
       </Paragraph>
 
-      <div className={styles.toolbar}>
+      <div className="flex justify-between items-center">
         <Select
           className={styles.yearSelect}
           value={filters.year}

@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Order = require("../models/order.model");
 const regexEscape = require("../utils/regexEscape");
 
@@ -31,7 +32,18 @@ class OrderRepository {
     return Order.findByIdAndDelete(id);
   }
 
-  async findPaginated({ page, limit, search, status, deliveryStatus, salespersonId, customerId, fromDate, toDate }) {
+  async findPaginated({
+    page,
+    limit,
+    search,
+    status,
+    deliveryStatus,
+    salespersonId,
+    customerId,
+    fromDate,
+    toDate,
+    sortBy,
+  }) {
     const filter = {};
 
     if (search) {
@@ -48,14 +60,53 @@ class OrderRepository {
       if (toDate) filter.createdAt.$lte = new Date(toDate);
     }
 
+    const SORT_MAP = {
+      total_desc: { "summary.totalVND": -1 },
+      total_asc: { "summary.totalVND": 1 },
+    };
+    const sort = SORT_MAP[sortBy] || { createdAt: -1 };
+
     const skip = (page - 1) * limit;
 
     const [orders, total] = await Promise.all([
-      Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Order.find(filter).sort(sort).skip(skip).limit(limit),
       Order.countDocuments(filter),
     ]);
 
     return { orders, total };
+  }
+
+  /** Dùng để chặn xóa khách hàng còn đơn hàng đã hoàn thành gắn với họ. */
+  async existsCompletedByCustomerId(customerId) {
+    return Order.exists({ "customer.customerId": customerId, status: "completed" });
+  }
+
+  /** Thống kê mua hàng của 1 khách — dùng cho modal "Xem đơn hàng" ở trang Khách hàng. */
+  async getCustomerStats(customerId) {
+    const customerObjectId = new mongoose.Types.ObjectId(customerId);
+
+    const [totalOrders, completedResult] = await Promise.all([
+      Order.countDocuments({ "customer.customerId": customerObjectId }),
+      Order.aggregate([
+        { $match: { "customer.customerId": customerObjectId, status: "completed" } },
+        {
+          $group: {
+            _id: null,
+            completedOrders: { $sum: 1 },
+            totalRevenue: { $sum: "$summary.totalVND" },
+            lastPurchaseAt: { $max: "$createdAt" },
+          },
+        },
+      ]),
+    ]);
+
+    const completed = completedResult[0] || { completedOrders: 0, totalRevenue: 0, lastPurchaseAt: null };
+    return {
+      totalOrders,
+      completedOrders: completed.completedOrders,
+      totalRevenue: completed.totalRevenue,
+      lastPurchaseAt: completed.lastPurchaseAt,
+    };
   }
 
   async findUnpaid() {

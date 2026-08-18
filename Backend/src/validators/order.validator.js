@@ -4,6 +4,7 @@ const { ORDER_STATUS, DELIVERY_STATUS } = require("../constants/order");
 const createOrderValidator = [
   body("orderId").optional().trim().notEmpty().withMessage("Mã đơn không được để trống nếu có nhập"),
   body("deliveryDate").optional().isISO8601().withMessage("Ngày giao không hợp lệ"),
+  body("createdAt").optional().isISO8601().withMessage("Ngày tạo đơn không hợp lệ"),
   body("source").optional().trim(),
 
   body("customer.name").trim().notEmpty().withMessage("Tên khách hàng không được để trống"),
@@ -18,7 +19,6 @@ const createOrderValidator = [
   body("items.*.productId").optional().trim(),
 
   body("summary.subtotal").optional().isFloat({ min: 0 }).withMessage("Tổng tiền hàng không hợp lệ"),
-  body("summary.discount").optional().isFloat({ min: 0 }).withMessage("Chiết khấu không hợp lệ"),
   body("summary.shipping").optional().isFloat({ min: 0 }).withMessage("Phí vận chuyển không hợp lệ"),
   body("summary.totalUSD").optional().isFloat({ min: 0 }).withMessage("Số tiền (USD) không hợp lệ"),
   body("summary.exchangeRate").optional().isFloat({ min: 0 }).withMessage("Tỉ giá không hợp lệ"),
@@ -59,7 +59,6 @@ const updateOrderValidator = [
   body("items.*.unitPrice").optional().isFloat({ min: 0 }).withMessage("Đơn giá không được âm"),
 
   body("summary.subtotal").optional().isFloat({ min: 0 }),
-  body("summary.discount").optional().isFloat({ min: 0 }),
   body("summary.shipping").optional().isFloat({ min: 0 }),
   body("summary.totalUSD").optional().isFloat({ min: 0 }).withMessage("Số tiền (USD) không hợp lệ"),
   body("summary.exchangeRate").optional().isFloat({ min: 0 }).withMessage("Tỉ giá không hợp lệ"),

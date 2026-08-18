@@ -1,72 +1,112 @@
-import { PlusOutlined } from '@ant-design/icons'
+import { CloseOutlined, PlusOutlined } from "@ant-design/icons";
 import {
+  Button,
   Col,
   DatePicker,
   Divider,
   Form,
+  Image,
   Input,
   InputNumber,
   message,
   Modal,
   Row,
   Select,
-  Tag,
   Timeline,
   Typography,
   Upload,
-} from 'antd'
-import type { UploadFile, UploadProps } from 'antd'
-import dayjs, { type Dayjs } from 'dayjs'
-import { useMemo, useState } from 'react'
-import { useCustomers } from '@/features/customers/hooks/useCustomers'
-import { uploadImage } from '@/features/uploads/api'
-import { useDebouncedValue } from '@/hooks'
-import { formatVND } from '@/utils'
+} from "antd";
+import type { UploadFile } from "antd";
+import dayjs, { type Dayjs } from "dayjs";
+import { useMemo, useState } from "react";
+import { useCustomers } from "@/features/customers/hooks/useCustomers";
+import { uploadImage } from "@/features/uploads/api";
+import { useDebouncedValue } from "@/hooks";
+import { formatVND } from "@/utils";
 import {
   DELIVERY_STATUS_COLORS,
   DELIVERY_STATUS_OPTIONS,
   ORDER_STATUS_COLORS,
   ORDER_STATUS_OPTIONS,
-} from '../constants'
-import type { CreateOrderPayload, Order, UpdateOrderPayload } from '../types'
-import styles from './OrderFormModal.module.css'
+} from "../constants";
+import type { CreateOrderPayload, Order, UpdateOrderPayload } from "../types";
+import styles from "./OrderFormModal.module.css";
 
-const { TextArea } = Input
-const { Text } = Typography
+const { TextArea } = Input;
+const { Text } = Typography;
+
+/** Tỉ giá chọn theo đơn vị nghìn (20 -> 20.000đ/USD ... 30 -> 30.000đ/USD) —
+ * form vẫn lưu/gửi giá trị đầy đủ (nhân 1000) qua normalize/getValueProps. */
+const EXCHANGE_RATE_OPTIONS = Array.from({ length: 11 }, (_, i) => {
+  const value = 20 + i;
+  return { label: `${value}.000 đ/USD`, value };
+});
 
 export type OrderFormValues = {
-  orderId?: string
-  customer: { name: string; phone?: string; note?: string }
-  source?: string
-  discount?: number
-  shipping?: number
+  orderId?: string;
+  /** Chỉ dùng ở mode create — cho phép nhập đơn quá khứ. */
+  createdAt?: Dayjs | null;
+  customer: { name: string; phone?: string; note?: string };
+  source?: string;
+  /** Phí vận chuyển, tính bằng USD. */
+  shipping?: number;
   /** Số tiền khách trả, tính bằng USD. */
-  totalUSD: number
+  totalUSD: number;
   /** Tỉ giá riêng cho đơn này — mỗi khu vực bán có thể khác nhau. */
-  exchangeRate: number
-  commissionPercent?: number
-  paidAmount?: number
-  deliveryDate?: Dayjs | null
-  notes?: string
-}
+  exchangeRate: number;
+  commissionPercent?: number;
+  /** Số tiền khách đã trả, tính bằng USD. */
+  paidAmount?: number;
+  deliveryDate?: Dayjs | null;
+  notes?: string;
+};
 
-type SelectedCustomer = { id: string; name: string; phone?: string }
+type SelectedCustomer = {
+  id: string;
+  name: string;
+  phone?: string;
+  points?: number;
+  source?: string;
+};
+
+/** Ảnh mới chọn — chỉ preview local (blob URL), chưa upload lên backend. */
+type PendingImage = { uid: string; file: File; previewUrl: string };
 
 type OrderFormModalProps = {
-  open: boolean
-  mode: 'create' | 'edit'
-  initialOrder?: Order | null
-  loading?: boolean
-  onCancel: () => void
-  onSubmit: (payload: CreateOrderPayload | UpdateOrderPayload) => void
-}
-
-const moneyFormatter = (value: number | string | undefined) =>
-  `${value ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-const moneyParser = (value: string | undefined) => Number((value ?? '0').replace(/,/g, ''))
+  open: boolean;
+  mode: "create" | "edit";
+  initialOrder?: Order | null;
+  loading?: boolean;
+  onCancel: () => void;
+  onSubmit: (payload: CreateOrderPayload | UpdateOrderPayload) => void;
+};
 
 function timelineDotColor(tagColor: string) {
-  return tagColor === 'default' ? 'gray' : tagColor
+  return tagColor === "default" ? "gray" : tagColor;
+}
+
+function buildTimelineItems(
+  entries: Order["statusHistory"],
+  isDelivery: boolean,
+) {
+  const options = isDelivery ? DELIVERY_STATUS_OPTIONS : ORDER_STATUS_OPTIONS;
+  const colors = isDelivery ? DELIVERY_STATUS_COLORS : ORDER_STATUS_COLORS;
+  return entries.map((entry) => {
+    const label =
+      options.find((o) => o.value === entry.value)?.label ?? entry.value;
+    return {
+      color: timelineDotColor(colors[entry.value as keyof typeof colors]),
+      children: (
+        <div>
+          <div>{label}</div>
+          <Text type="secondary" className={styles.historyMeta}>
+            {new Date(entry.changedAt).toLocaleString("vi-VN")}
+            {entry.changedBy?.name ? ` · ${entry.changedBy.name}` : ""}
+          </Text>
+        </div>
+      ),
+    };
+  });
 }
 
 /** Shared create/edit modal for staff order management. */
@@ -78,23 +118,40 @@ export function OrderFormModal({
   onCancel,
   onSubmit,
 }: OrderFormModalProps) {
-  const [form] = Form.useForm<OrderFormValues>()
-  const watchedTotalUSD = Form.useWatch('totalUSD', form)
-  const watchedExchangeRate = Form.useWatch('exchangeRate', form)
-  const watchedCommissionPercent = Form.useWatch('commissionPercent', form)
-  const watchedPaidAmount = Form.useWatch('paidAmount', form)
-  const totalVNDPreview = (watchedTotalUSD ?? 0) * (watchedExchangeRate ?? 0)
-  const commissionPreview = (totalVNDPreview * (watchedCommissionPercent ?? 0)) / 100
-  const balancePreview = totalVNDPreview - (watchedPaidAmount ?? 0)
+  const [form] = Form.useForm<OrderFormValues>();
+  const watchedTotalUSD = Form.useWatch("totalUSD", form);
+  const watchedExchangeRate = Form.useWatch("exchangeRate", form);
+  const watchedShipping = Form.useWatch("shipping", form);
+  const watchedCommissionPercent = Form.useWatch("commissionPercent", form);
+  const watchedPaidAmount = Form.useWatch("paidAmount", form);
+  const totalVNDPreview = (watchedTotalUSD ?? 0) * (watchedExchangeRate ?? 0);
+  const shippingVNDPreview =
+    (watchedShipping ?? 0) * (watchedExchangeRate ?? 0);
+  const commissionPreview =
+    ((totalVNDPreview - shippingVNDPreview) * (watchedCommissionPercent ?? 0)) /
+    100;
+  const balancePreview =
+    totalVNDPreview - (watchedPaidAmount ?? 0) * (watchedExchangeRate ?? 0);
 
-  const [imageUrls, setImageUrls] = useState<string[]>([])
-  const [selectedCustomer, setSelectedCustomer] = useState<SelectedCustomer | null>(null)
-  const [customerSearch, setCustomerSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(customerSearch, 300)
-  const { data: customerResult, isFetching: isSearchingCustomers } = useCustomers({
-    search: debouncedSearch || undefined,
-    limit: 10,
-  })
+  // Ảnh cũ (đã có URL thật, ở mode edit) và ảnh mới chọn (chỉ preview local,
+  // chưa upload) được quản lý tách biệt — chỉ upload thật lên backend lúc
+  // submit, tránh tốn ảnh rác trên server nếu người dùng đóng modal giữa chừng.
+  const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
+  const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
+  const [imageUploading, setImageUploading] = useState(false);
+  // Xem ảnh phóng to ngay trong trang (antd Image preview) thay vì để
+  // Upload tự mở tab trình duyệt mới khi bấm icon xem ảnh.
+  const [previewImage, setPreviewImage] = useState("");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<SelectedCustomer | null>(null);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(customerSearch, 300);
+  const { data: customerResult, isFetching: isSearchingCustomers } =
+    useCustomers({
+      search: debouncedSearch || undefined,
+      limit: 10,
+    });
   const customerOptions = useMemo(
     () =>
       (customerResult?.items ?? []).map((c) => ({
@@ -102,14 +159,19 @@ export function OrderFormModal({
         value: c.id,
       })),
     [customerResult],
-  )
+  );
 
   // "Adjust state during render" (react.dev/learn/you-might-not-need-an-effect)
   // instead of an effect: re-sync form + selectedCustomer exactly once per
   // open transition, avoiding the cascading-render setState-in-effect lint.
-  const [wasOpen, setWasOpen] = useState(open)
+  // wasOpen luôn khởi tạo false (không lấy theo `open`) vì Orders.tsx remount
+  // component này mỗi lần mở modal (key={order?.id ?? 'create'}) — nếu khởi
+  // tạo bằng `open`, lần mount đầu open đã là true nên open === wasOpen và
+  // khối sync bên dưới không bao giờ chạy, khiến form sửa đơn không fill dữ
+  // liệu cũ.
+  const [wasOpen, setWasOpen] = useState(false);
   if (open !== wasOpen) {
-    setWasOpen(open)
+    setWasOpen(open);
     if (open) {
       if (initialOrder) {
         form.setFieldsValue({
@@ -119,80 +181,139 @@ export function OrderFormModal({
             phone: initialOrder.customer.phone,
             note: initialOrder.customer.note,
           },
+          createdAt: initialOrder.createdAt
+            ? dayjs(initialOrder.createdAt)
+            : null,
           source: initialOrder.source,
-          discount: initialOrder.summary.discount,
           shipping: initialOrder.summary.shipping,
           totalUSD: initialOrder.summary.totalUSD,
           exchangeRate: initialOrder.summary.exchangeRate,
           commissionPercent: initialOrder.commissionPercent,
-          deliveryDate: initialOrder.deliveryDate ? dayjs(initialOrder.deliveryDate) : null,
+          deliveryDate: initialOrder.deliveryDate
+            ? dayjs(initialOrder.deliveryDate)
+            : null,
           notes: initialOrder.notes,
-        })
+        });
         setSelectedCustomer({
-          id: initialOrder.customer.customerId ?? '',
+          id: initialOrder.customer.customerId ?? "",
           name: initialOrder.customer.name,
           phone: initialOrder.customer.phone,
-        })
-        setImageUrls(initialOrder.images ?? [])
+        });
+        setExistingImageUrls(initialOrder.images ?? []);
+        setPendingImages([]);
       } else {
-        form.resetFields()
-        setSelectedCustomer(null)
-        setImageUrls([])
+        form.resetFields();
+        form.setFieldsValue({ createdAt: dayjs() });
+        setSelectedCustomer(null);
+        setExistingImageUrls([]);
+        setPendingImages([]);
       }
-      setCustomerSearch('')
+      setCustomerSearch("");
     }
   }
 
-  const imageFileList: UploadFile[] = imageUrls.map((url) => ({
-    uid: url,
-    name: url.split('/').pop() ?? 'image',
-    status: 'done',
-    url,
-  }))
+  const imageFileList: UploadFile[] = [
+    ...existingImageUrls.map((url) => ({
+      uid: url,
+      name: url.split("/").pop() ?? "image",
+      status: "done" as const,
+      url,
+    })),
+    ...pendingImages.map((p) => ({
+      uid: p.uid,
+      name: p.file.name,
+      status: "done" as const,
+      url: p.previewUrl,
+    })),
+  ];
 
-  const customUploadRequest: UploadProps['customRequest'] = async (options) => {
-    const { file, onSuccess, onError } = options
-    try {
-      const envelope = await uploadImage(file as File)
-      setImageUrls((prev) => [...prev, envelope.data.url])
-      onSuccess?.(envelope)
-    } catch (err) {
-      message.error('Tải ảnh lên thất bại. Vui lòng thử lại.')
-      onError?.(err as Error)
-    }
+  function handleSelectImage(file: File) {
+    setPendingImages((prev) => [
+      ...prev,
+      {
+        uid: `pending-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+      },
+    ]);
+    return false as const;
   }
 
   function handleRemoveImage(file: UploadFile) {
-    setImageUrls((prev) => prev.filter((url) => url !== file.uid))
+    if (existingImageUrls.includes(file.uid)) {
+      setExistingImageUrls((prev) => prev.filter((url) => url !== file.uid));
+      return;
+    }
+    setPendingImages((prev) => {
+      const target = prev.find((p) => p.uid === file.uid);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((p) => p.uid !== file.uid);
+    });
   }
 
   function handlePickCustomer(customerId: string) {
-    const picked = customerResult?.items.find((c) => c.id === customerId)
-    if (!picked) return
-    setSelectedCustomer({ id: picked.id, name: picked.name, phone: picked.phone })
-    form.setFieldsValue({ customer: { ...form.getFieldValue('customer'), name: picked.name, phone: picked.phone } })
+    const picked = customerResult?.items.find((c) => c.id === customerId);
+    if (!picked) return;
+    setSelectedCustomer({
+      id: picked.id,
+      name: picked.name,
+      phone: picked.phone,
+      points: picked.points,
+      source: picked.source,
+    });
+    form.setFieldsValue({
+      customer: {
+        ...form.getFieldValue("customer"),
+        name: picked.name,
+        phone: picked.phone,
+      },
+      source: picked.source,
+    });
   }
 
   function handleClearCustomer() {
-    setSelectedCustomer(null)
+    setSelectedCustomer(null);
+    form.setFieldsValue({ source: undefined });
   }
 
-  function handleFinish(values: OrderFormValues) {
+  async function handleFinish(values: OrderFormValues) {
+    let images = existingImageUrls;
+    if (pendingImages.length > 0) {
+      setImageUploading(true);
+      try {
+        const uploaded = await Promise.all(
+          pendingImages.map((p) =>
+            uploadImage(p.file).then((envelope) => envelope.data.url),
+          ),
+        );
+        images = [...existingImageUrls, ...uploaded];
+      } catch {
+        message.error("Tải ảnh lên thất bại. Vui lòng thử lại.");
+        return;
+      } finally {
+        setImageUploading(false);
+      }
+    }
+
     const summary = {
-      discount: values.discount ?? 0,
       shipping: values.shipping ?? 0,
       totalUSD: values.totalUSD,
       exchangeRate: values.exchangeRate,
-    }
-    const deliveryDate = values.deliveryDate ? values.deliveryDate.toISOString() : undefined
+    };
+    const deliveryDate = values.deliveryDate
+      ? values.deliveryDate.toISOString()
+      : undefined;
     const customer = {
       ...values.customer,
       customerId: selectedCustomer?.id || undefined,
-    }
+    };
 
-    if (mode === 'create') {
+    if (mode === "create") {
       const payload: CreateOrderPayload = {
         orderId: values.orderId || undefined,
+        createdAt: values.createdAt
+          ? values.createdAt.toISOString()
+          : undefined,
         customer,
         source: values.source,
         summary,
@@ -200,9 +321,9 @@ export function OrderFormModal({
         paidAmount: values.paidAmount ?? 0,
         deliveryDate,
         notes: values.notes,
-        images: imageUrls,
-      }
-      onSubmit(payload)
+        images,
+      };
+      onSubmit(payload);
     } else {
       const payload: UpdateOrderPayload = {
         customer,
@@ -211,245 +332,412 @@ export function OrderFormModal({
         commissionPercent: values.commissionPercent ?? 0,
         deliveryDate,
         notes: values.notes,
-        images: imageUrls,
-      }
-      onSubmit(payload)
+        images,
+      };
+      onSubmit(payload);
     }
   }
 
   const sortedHistory = useMemo(() => {
-    if (!initialOrder?.statusHistory?.length) return []
+    if (!initialOrder?.statusHistory?.length) return [];
     return [...initialOrder.statusHistory].sort(
-      (a, b) => new Date(b.changedAt).getTime() - new Date(a.changedAt).getTime(),
-    )
-  }, [initialOrder])
+      (a, b) =>
+        new Date(b.changedAt).getTime() - new Date(a.changedAt).getTime(),
+    );
+  }, [initialOrder]);
+  const orderStatusHistory = useMemo(
+    () => sortedHistory.filter((entry) => entry.field === "status"),
+    [sortedHistory],
+  );
+  const deliveryStatusHistory = useMemo(
+    () => sortedHistory.filter((entry) => entry.field === "deliveryStatus"),
+    [sortedHistory],
+  );
 
   return (
     <Modal
       open={open}
-      title={mode === 'create' ? 'Tạo đơn hàng' : `Sửa đơn hàng: ${initialOrder?.orderId}`}
+      title={
+        mode === "create"
+          ? "Tạo đơn hàng"
+          : `Sửa đơn hàng: ${initialOrder?.orderId}`
+      }
       onCancel={onCancel}
       onOk={() => form.submit()}
-      confirmLoading={loading}
-      okText={mode === 'create' ? 'Tạo đơn' : 'Lưu thay đổi'}
+      confirmLoading={loading || imageUploading}
+      okText={mode === "create" ? "Tạo đơn" : "Lưu thay đổi"}
       cancelText="Hủy"
       destroyOnHidden
-      width={1000}
-      styles={{ body: { maxHeight: '72vh', overflowY: 'auto', overflowX: 'hidden', paddingRight: 4 } }}
+      width={1400}
+      styles={{
+        body: {
+          maxHeight: "72vh",
+          overflowY: "auto",
+          overflowX: "hidden",
+          paddingRight: 4,
+        },
+      }}
     >
-      {mode === 'edit' && sortedHistory.length > 0 ? (
-        <>
-          <Divider titlePlacement="left" plain>
-            Lịch sử trạng thái
-          </Divider>
-          <Timeline
-            className={styles.historyTimeline}
-            items={sortedHistory.map((entry) => {
-              const isDelivery = entry.field === 'deliveryStatus'
-              const options = isDelivery ? DELIVERY_STATUS_OPTIONS : ORDER_STATUS_OPTIONS
-              const colors = isDelivery ? DELIVERY_STATUS_COLORS : ORDER_STATUS_COLORS
-              const label = options.find((o) => o.value === entry.value)?.label ?? entry.value
-              return {
-                color: timelineDotColor(colors[entry.value as keyof typeof colors]),
-                children: (
-                  <div>
-                    <div>
-                      <strong>{isDelivery ? 'Giao hàng' : 'Trạng thái đơn'}:</strong> {label}
-                    </div>
-                    <Text type="secondary" className={styles.historyMeta}>
-                      {new Date(entry.changedAt).toLocaleString('vi-VN')}
-                      {entry.changedBy?.name ? ` · ${entry.changedBy.name}` : ''}
-                    </Text>
-                  </div>
-                ),
-              }
-            })}
-          />
-        </>
-      ) : null}
-
-      <Form form={form} layout="vertical" onFinish={handleFinish} className={styles.form}>
-        <Divider titlePlacement="left" plain>
-          Khách hàng
-        </Divider>
-
-        {selectedCustomer ? (
-          <Tag color="blue" closable onClose={handleClearCustomer} className={styles.selectedCustomerTag}>
-            Khách có sẵn: {selectedCustomer.name}
-            {selectedCustomer.phone ? ` · ${selectedCustomer.phone}` : ''}
-          </Tag>
-        ) : (
-          <Form.Item label="Chọn khách hàng có sẵn (bỏ trống nếu là khách mới)">
-            <Select
-              showSearch
-              allowClear
-              placeholder="+ Tìm theo tên hoặc số điện thoại..."
-              filterOption={false}
-              loading={isSearchingCustomers}
-              options={customerOptions}
-              onSearch={setCustomerSearch}
-              onChange={(value) => value && handlePickCustomer(value)}
-              notFoundContent={isSearchingCustomers ? 'Đang tìm...' : 'Không tìm thấy khách hàng'}
-            />
-          </Form.Item>
-        )}
-
-        <Row gutter={12}>
-          <Col span={12}>
-            <Form.Item
-              label="Tên khách hàng"
-              name={['customer', 'name']}
-              rules={[{ required: true, message: 'Vui lòng nhập tên khách hàng' }]}
-            >
-              <Input placeholder="Nguyễn Văn A" disabled={!!selectedCustomer} />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label="Số điện thoại" name={['customer', 'phone']}>
-              <Input placeholder="09xxxxxxxx" disabled={!!selectedCustomer} />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Row gutter={12}>
-          {mode === 'create' ? (
-            <Col span={12}>
-              <Form.Item
-                label="Mã đơn"
-                name="orderId"
-                tooltip="Bỏ trống để hệ thống tự sinh dạng ORD-0001"
-              >
-                <Input placeholder="Tự sinh nếu để trống" />
-              </Form.Item>
-            </Col>
-          ) : null}
-          <Col span={mode === 'create' ? 12 : 24}>
-            <Form.Item label="Nguồn khách" name="source">
-              <Input placeholder="Facebook, Zalo, giới thiệu..." />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Divider titlePlacement="left" plain>
-          Tổng tiền &amp; thanh toán
-        </Divider>
-        <Row gutter={12}>
-          <Col span={12}>
-            <Form.Item
-              label="Số tiền (USD)"
-              name="totalUSD"
-              tooltip="Số tiền khách phải trả, tính bằng USD."
-              rules={[{ required: true, message: 'Vui lòng nhập số tiền (USD)' }]}
-            >
-              <InputNumber min={0} step={0.01} style={{ width: '100%' }} placeholder="0" />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              label="Tỉ giá (VNĐ/USD)"
-              name="exchangeRate"
-              tooltip="Mỗi khu vực bán có tỉ giá riêng. Tổng tiền VNĐ = Số tiền (USD) × Tỉ giá — dùng để tính công nợ và lương."
-              rules={[{ required: true, message: 'Vui lòng nhập tỉ giá' }]}
-              extra={
-                <Text type="secondary" className={styles.hint}>
-                  Tổng tiền VNĐ ≈ {formatVND(totalVNDPreview)}
-                </Text>
-              }
-            >
-              <InputNumber min={0} style={{ width: '100%' }} formatter={moneyFormatter} parser={moneyParser} />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label="Chiết khấu (VNĐ)" name="discount">
-              <InputNumber min={0} style={{ width: '100%' }} formatter={moneyFormatter} parser={moneyParser} />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label="Phí vận chuyển (VNĐ)" name="shipping">
-              <InputNumber min={0} style={{ width: '100%' }} formatter={moneyFormatter} parser={moneyParser} />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              label="% Hoa hồng nhân viên"
-              name="commissionPercent"
-              tooltip="Mỗi đơn có thể có % hoa hồng khác nhau. Tiền hoa hồng = Tổng tiền (VNĐ) × % này, dùng làm dữ liệu tính lương sau này."
-              rules={[{ required: true, message: 'Vui lòng nhập % hoa hồng' }]}
-              extra={
-                <Text type="secondary" className={styles.hint}>
-                  ≈ {formatVND(commissionPreview)}
-                </Text>
-              }
-            >
-              <InputNumber min={0} max={100} style={{ width: '100%' }} suffix="%" placeholder="0" />
-            </Form.Item>
-          </Col>
-          {mode === 'create' ? (
-            <Col span={12}>
-              <Form.Item
-                label="Đã thanh toán (VNĐ)"
-                name="paidAmount"
-                rules={[{ required: true, message: 'Vui lòng nhập số tiền đã thanh toán' }]}
-                extra={
-                  <Text type={balancePreview > 0 ? 'danger' : 'secondary'} className={styles.hint}>
-                    Công nợ dự kiến: {formatVND(balancePreview)}
-                  </Text>
-                }
-              >
-                <InputNumber min={0} style={{ width: '100%' }} formatter={moneyFormatter} parser={moneyParser} />
-              </Form.Item>
-            </Col>
-          ) : null}
-        </Row>
-
-        <Divider titlePlacement="left" plain>
-          Giao hàng
-        </Divider>
-        <Row gutter={12}>
-          <Col span={12}>
-            <Form.Item label="Ngày giao dự kiến" name="deliveryDate">
-              <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder="Chọn ngày giao" />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Divider titlePlacement="left" plain>
-          Hình ảnh
-        </Divider>
-        <Form.Item>
-          <Upload
-            listType="picture-card"
-            accept="image/*"
-            multiple
-            fileList={imageFileList}
-            customRequest={customUploadRequest}
-            onRemove={handleRemoveImage}
+      <div className={styles.body}>
+        <div className={styles.formCol}>
+          <Form
+            form={form}
+            layout="vertical"
+            onFinish={handleFinish}
+            className={styles.form}
           >
-            {imageUrls.length >= 8 ? null : (
-              <div>
-                <PlusOutlined />
-                <div style={{ marginTop: 8 }}>Tải ảnh</div>
-              </div>
-            )}
-          </Upload>
-        </Form.Item>
+            <Divider titlePlacement="left" plain>
+              Khách hàng
+            </Divider>
 
-        <Divider titlePlacement="left" plain>
-          Ghi chú
-        </Divider>
-        <Row gutter={12}>
-          <Col span={12}>
-            <Form.Item label="Ghi chú của khách" name={['customer', 'note']}>
-              <TextArea rows={2} placeholder="Giao buổi chiều, cần kiểm tra hàng..." />
+            {selectedCustomer ? (
+              <div className={styles.selectedCustomerCard}>
+                <div className={styles.selectedCustomerInfo}>
+                  <span className={styles.selectedCustomerName}>
+                    {selectedCustomer.name}
+                  </span>
+                  {selectedCustomer.phone ? (
+                    <span className={styles.selectedCustomerPhone}>
+                      {selectedCustomer.phone}
+                    </span>
+                  ) : null}
+                </div>
+                <div className={styles.selectedCustomerPoints}>
+                  <span className={styles.pointsLabel}>Điểm tích lũy</span>
+                  <span className={styles.pointsValue}>
+                    {selectedCustomer.points !== undefined
+                      ? selectedCustomer.points.toLocaleString("vi-VN")
+                      : "—"}
+                  </span>
+                </div>
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<CloseOutlined />}
+                  onClick={handleClearCustomer}
+                  aria-label="Bỏ chọn khách hàng"
+                />
+              </div>
+            ) : (
+              <Form.Item label="Chọn khách hàng có sẵn (bỏ trống nếu là khách mới)">
+                <Select
+                  showSearch
+                  allowClear
+                  placeholder="+ Tìm theo tên hoặc số điện thoại..."
+                  filterOption={false}
+                  loading={isSearchingCustomers}
+                  options={customerOptions}
+                  onSearch={setCustomerSearch}
+                  onChange={(value) => value && handlePickCustomer(value)}
+                  notFoundContent={
+                    isSearchingCustomers
+                      ? "Đang tìm..."
+                      : "Không tìm thấy khách hàng"
+                  }
+                />
+              </Form.Item>
+            )}
+
+            <Row gutter={12}>
+              <Col span={8}>
+                <Form.Item
+                  label="Tên khách hàng"
+                  name={["customer", "name"]}
+                  rules={[
+                    { required: true, message: "Vui lòng nhập tên khách hàng" },
+                  ]}
+                >
+                  <Input
+                    placeholder="Nguyễn Văn A"
+                    disabled={!!selectedCustomer}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label="Số điện thoại" name={["customer", "phone"]}>
+                  <Input
+                    placeholder="09xxxxxxxx"
+                    disabled={!!selectedCustomer}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item
+                  label="Nguồn khách"
+                  name="source"
+                  tooltip={
+                    selectedCustomer
+                      ? "Lấy theo hồ sơ khách hàng đã chọn — sửa ở trang Khách hàng."
+                      : undefined
+                  }
+                >
+                  <Input
+                    placeholder="Facebook, Zalo, giới thiệu..."
+                    disabled={!!selectedCustomer}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Divider titlePlacement="left" plain>
+              Thông tin đơn hàng
+            </Divider>
+            <Row gutter={12}>
+              <Col span={8}>
+                <Form.Item
+                  label="Mã đơn"
+                  name="orderId"
+                  tooltip={
+                    mode === "create"
+                      ? "Bỏ trống để hệ thống tự sinh dạng ORD-0001"
+                      : "Không thể đổi mã đơn sau khi tạo"
+                  }
+                >
+                  <Input
+                    placeholder="Tự sinh nếu để trống"
+                    disabled={mode === "edit"}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item
+                  label="Ngày tạo đơn"
+                  name="createdAt"
+                  tooltip={
+                    mode === "create"
+                      ? "Mặc định là hôm nay — đổi ngày để nhập lại đơn quá khứ"
+                      : "Không thể đổi ngày tạo đơn sau khi tạo"
+                  }
+                  rules={
+                    mode === "create"
+                      ? [
+                          {
+                            required: true,
+                            message: "Vui lòng chọn ngày tạo đơn",
+                          },
+                        ]
+                      : []
+                  }
+                >
+                  <DatePicker
+                    style={{ width: "100%" }}
+                    format="DD/MM/YYYY"
+                    disabled={mode === "edit"}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item label="Ngày giao dự kiến" name="deliveryDate">
+                  <DatePicker
+                    style={{ width: "100%" }}
+                    format="DD/MM/YYYY"
+                    placeholder="Chọn ngày giao"
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Row gutter={12}>
+              <Col span={8}>
+                <Form.Item
+                  label="Số tiền (USD)"
+                  name="totalUSD"
+                  tooltip="Số tiền khách phải trả, tính bằng USD."
+                  rules={[
+                    { required: true, message: "Vui lòng nhập số tiền (USD)" },
+                  ]}
+                >
+                  <InputNumber
+                    min={0}
+                    step={0.01}
+                    style={{ width: "100%" }}
+                    placeholder="0"
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item
+                  label="Tỉ giá (VNĐ/USD)"
+                  name="exchangeRate"
+                  tooltip="Mỗi khu vực bán có tỉ giá riêng. Tổng tiền VNĐ = Số tiền (USD) × Tỉ giá — dùng để tính công nợ và lương."
+                  rules={[{ required: true, message: "Vui lòng chọn tỉ giá" }]}
+                  normalize={(value: number | undefined) =>
+                    value !== undefined && value !== null ? value * 1000 : value
+                  }
+                  getValueProps={(value: number | undefined) => ({
+                    value:
+                      value !== undefined && value !== null
+                        ? value / 1000
+                        : undefined,
+                  })}
+                  extra={
+                    <Text type="secondary" className={styles.hint}>
+                      Tổng tiền VNĐ ≈ {formatVND(totalVNDPreview)}
+                    </Text>
+                  }
+                >
+                  <Select
+                    placeholder="Chọn tỉ giá"
+                    style={{ width: "100%" }}
+                    options={EXCHANGE_RATE_OPTIONS}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item
+                  label="Phí vận chuyển (USD)"
+                  name="shipping"
+                  tooltip="Phí vận chuyển tính bằng USD — trừ vào tổng tiền trước khi tính hoa hồng."
+                >
+                  <InputNumber
+                    min={0}
+                    step={0.01}
+                    style={{ width: "100%" }}
+                    placeholder="0"
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item
+                  label="% Hoa hồng nhân viên"
+                  name="commissionPercent"
+                  tooltip="Tiền hoa hồng = (Tổng tiền VNĐ − Phí vận chuyển quy đổi VNĐ) × % này, dùng làm dữ liệu tính lương sau này."
+                  rules={[
+                    { required: true, message: "Vui lòng nhập % hoa hồng" },
+                  ]}
+                  extra={
+                    <Text type="secondary" className={styles.hint}>
+                      ≈ {formatVND(commissionPreview)}
+                    </Text>
+                  }
+                >
+                  <InputNumber
+                    min={0}
+                    max={100}
+                    style={{ width: "100%" }}
+                    suffix="%"
+                    placeholder="0"
+                  />
+                </Form.Item>
+              </Col>
+              {mode === "create" ? (
+                <Col span={8}>
+                  <Form.Item
+                    label="Đã thanh toán (USD)"
+                    name="paidAmount"
+                    rules={[
+                      {
+                        required: true,
+                        message: "Vui lòng nhập số tiền đã thanh toán",
+                      },
+                    ]}
+                    extra={
+                      <Text
+                        type={balancePreview > 0 ? "danger" : "secondary"}
+                        className={styles.hint}
+                      >
+                        Công nợ dự kiến: {formatVND(balancePreview)}
+                      </Text>
+                    }
+                  >
+                    <InputNumber
+                      min={0}
+                      step={0.01}
+                      style={{ width: "100%" }}
+                      placeholder="0"
+                    />
+                  </Form.Item>
+                </Col>
+              ) : null}
+            </Row>
+
+            <Divider titlePlacement="left" plain>
+              Hình ảnh
+            </Divider>
+            <Form.Item>
+              <Upload
+                listType="picture-card"
+                accept="image/*"
+                multiple
+                fileList={imageFileList}
+                beforeUpload={handleSelectImage}
+                onRemove={handleRemoveImage}
+                onPreview={(file) => {
+                  setPreviewImage(file.url || file.thumbUrl || "");
+                  setPreviewOpen(true);
+                }}
+              >
+                {imageFileList.length >= 8 ? null : (
+                  <div>
+                    <PlusOutlined />
+                    <div style={{ marginTop: 8 }}>Tải ảnh</div>
+                  </div>
+                )}
+              </Upload>
+              {previewImage ? (
+                <Image
+                  style={{ display: "none" }}
+                  preview={{
+                    visible: previewOpen,
+                    onVisibleChange: setPreviewOpen,
+                  }}
+                  src={previewImage}
+                />
+              ) : null}
             </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label="Ghi chú đơn hàng" name="notes">
-              <TextArea rows={2} placeholder="Khách VIP..." />
-            </Form.Item>
-          </Col>
-        </Row>
-      </Form>
+
+            <Divider titlePlacement="left" plain>
+              Ghi chú
+            </Divider>
+            <Row gutter={12}>
+              <Col span={12}>
+                <Form.Item
+                  label="Ghi chú của khách"
+                  name={["customer", "note"]}
+                >
+                  <TextArea
+                    rows={2}
+                    placeholder="Giao buổi chiều, cần kiểm tra hàng..."
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="Ghi chú đơn hàng" name="notes">
+                  <TextArea rows={2} placeholder="Khách VIP..." />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Form>
+        </div>
+
+        {mode === "edit" && sortedHistory.length > 0 ? (
+          <div className={styles.historyCol}>
+            {orderStatusHistory.length > 0 ? (
+              <>
+                <Divider titlePlacement="left" plain>
+                  Lịch sử trạng thái đơn
+                </Divider>
+                <Timeline
+                  className={styles.historyTimeline}
+                  items={buildTimelineItems(orderStatusHistory, false)}
+                />
+              </>
+            ) : null}
+
+            {deliveryStatusHistory.length > 0 ? (
+              <>
+                <Divider titlePlacement="left" plain>
+                  Lịch sử giao hàng
+                </Divider>
+                <Timeline
+                  className={styles.historyTimeline}
+                  items={buildTimelineItems(deliveryStatusHistory, true)}
+                />
+              </>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </Modal>
-  )
+  );
 }

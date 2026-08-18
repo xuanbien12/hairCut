@@ -34,6 +34,26 @@ const buttonSizing = {
   fontSize: 15,
 };
 
+/**
+ * Sidebar nav look: taller rounded items, active item shown as a soft
+ * tinted pill (--color-primary-soft bg + --color-primary text/icon) instead
+ * of antd's default flush full-width row. CSS-var values so this stays
+ * correct across all 3 themes without a separate token block per theme.
+ */
+const menuSizing = {
+  itemHeight: 44,
+  itemMarginBlock: 4,
+  itemMarginInline: 12,
+  itemBorderRadius: 10,
+  iconSize: 18,
+  fontSize: 15,
+  itemColor: "var(--color-text-muted)",
+  itemHoverColor: "var(--color-text)",
+  itemHoverBg: "var(--color-surface)",
+  itemSelectedBg: "var(--color-primary-soft)",
+  itemSelectedColor: "var(--color-primary)",
+};
+
 const componentSizing: ThemeConfig["components"] = {
   Input: inputSizing,
   InputNumber: inputSizing,
@@ -42,6 +62,7 @@ const componentSizing: ThemeConfig["components"] = {
   Cascader: inputSizing,
   Mentions: inputSizing,
   Button: buttonSizing,
+  Menu: menuSizing,
 };
 
 const lightLayout: ThemeConfig["token"] = {
@@ -61,7 +82,7 @@ export const antdThemes: Record<ThemeName, ThemeConfig> = {
   pink: {
     token: {
       ...lightLayout,
-      colorPrimary: "#d6336c",
+      colorPrimary: "#ffc2d1",
     },
     components: componentSizing,
   },
