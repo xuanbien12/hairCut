@@ -1,0 +1,27 @@
+.form :global(.ant-form-item) {
+  margin-bottom: 12px;
+}
+
+.form :global(.ant-divider) {
+  margin: 8px 0 14px;
+}
+
+.hint {
+  font-size: 12px;
+}
+
+.selectedCustomerTag {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.historyTimeline {
+  margin-bottom: 8px;
+}
+
+.historyMeta {
+  font-size: 12px;
+}

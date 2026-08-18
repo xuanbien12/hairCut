@@ -1,0 +1,21 @@
+@import './styles/theme.css';
+@import './styles/antd-overrides.css';
+
+:root {
+  font: 18px/145% var(--font-sans);
+  letter-spacing: 0.18px;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  min-height: 100svh;
+}

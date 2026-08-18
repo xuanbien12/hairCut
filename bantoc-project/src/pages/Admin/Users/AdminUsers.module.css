@@ -1,0 +1,27 @@
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.searchInput {
+  max-width: 320px;
+  flex: 1 1 220px;
+}
+
+.filterSelect {
+  width: 180px;
+}

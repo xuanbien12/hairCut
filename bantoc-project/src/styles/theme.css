@@ -1,0 +1,49 @@
+/*
+ * Theme variables for the 3 supported themes: white (default), pink, black.
+ * "white" and "pink" are both light-mode layouts with the SAME bg/surface/
+ * text/border — they only swap the accent (--color-primary): stock antd
+ * blue for white, pink for pink. "black" is the separate dark-mode layout.
+ * Applied via [data-theme] on <html> (see ThemeProvider). Keep these in sync
+ * with the antd token maps in theme.tokens.ts — CSS vars are for custom
+ * shared components that render outside antd (e.g. plain <section>/<div>).
+ */
+
+:root,
+:root[data-theme='white'],
+:root[data-theme='pink'] {
+  --color-bg: #ffffff;
+  --color-surface: #f7f5f7;
+  --color-text: #1a1420;
+  --color-text-muted: #6b6375;
+  --color-border: #e5e4e7;
+  --color-primary-contrast: #ffffff;
+}
+
+:root,
+:root[data-theme='white'] {
+  /* antd default primary (blue) — kept stock, not custom. */
+  --color-primary: #1677ff;
+}
+
+:root[data-theme='pink'] {
+  --color-primary: #d6336c;
+}
+
+:root[data-theme='black'] {
+  --color-bg: #121014;
+  --color-surface: #1c1a1f;
+  --color-text: #f2eef1;
+  --color-text-muted: #b0a8b3;
+  --color-border: #2e2b31;
+  --color-primary: #ff6fa5;
+  --color-primary-contrast: #1a1420;
+}
+
+:root {
+  --font-sans: 'Be Vietnam Pro', system-ui, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+}
+
+:root[data-theme='black'] {
+  color-scheme: dark;
+}

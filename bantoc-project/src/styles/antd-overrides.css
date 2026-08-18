@@ -1,0 +1,62 @@
+/*
+ * Softer look for antd form inputs — light fill + a real (subtle) border,
+ * border turns to the theme accent color on hover/focus. Border is kept
+ * (not removed) per explicit request — this only refines padding/fill/
+ * radius, not a borderless style.
+ *
+ * !important is required: antd injects its component styles at runtime via
+ * cssinjs, so they can land AFTER this stylesheet in the cascade — without
+ * !important these rules would be overridden unpredictably depending on
+ * mount order.
+ */
+.ant-input,
+.ant-input-number,
+.ant-input-affix-wrapper,
+.ant-picker,
+.ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+  box-shadow: none !important;
+}
+
+.ant-input:hover,
+.ant-input:focus,
+.ant-input-focused,
+.ant-input-number:hover,
+.ant-input-number-focused,
+.ant-input-affix-wrapper:hover,
+.ant-input-affix-wrapper-focused,
+.ant-picker:hover,
+.ant-picker-focused,
+.ant-select:not(.ant-select-customize-input):hover .ant-select-selector,
+.ant-select-focused:not(.ant-select-customize-input) .ant-select-selector {
+  background: var(--color-surface) !important;
+  border-color: var(--color-primary) !important;
+}
+
+.ant-input::placeholder,
+.ant-input-number-input::placeholder,
+.ant-picker-input input::placeholder {
+  font-style: italic;
+}
+
+/*
+ * Radio.Group optionType="button" defaults to a connected/segmented look
+ * (shared borders, only the ends rounded). The reference design uses
+ * separate gapped pills instead — force each button to its own rounded
+ * corners and hide antd's shared-divider pseudo-element.
+ */
+.ant-radio-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ant-radio-button-wrapper {
+  border-radius: 10px !important;
+  border-inline-start-width: 1px !important;
+}
+
+.ant-radio-button-wrapper::before {
+  display: none !important;
+}

@@ -1,0 +1,10 @@
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.yearSelect {
+  min-width: 160px;
+  margin-bottom: 16px;
+}

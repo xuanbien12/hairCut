@@ -1,0 +1,139 @@
+const mongoose = require("mongoose");
+const { ORDER_STATUS, DELIVERY_STATUS } = require("../constants/order");
+
+const orderItemSchema = new mongoose.Schema(
+  {
+    productId: { type: String, trim: true },
+    productName: { type: String, required: true, trim: true },
+    quantity: { type: Number, required: true, min: 1 },
+    unitPrice: { type: Number, required: true, min: 0 },
+    subtotal: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
+
+// Lịch sử đổi trạng thái — 1 bản ghi mỗi lần status/deliveryStatus thay đổi
+// qua API chuyên dụng (xem updateStatus/updateDeliveryStatus ở order.service.js).
+const statusHistoryEntrySchema = new mongoose.Schema(
+  {
+    field: { type: String, enum: ["status", "deliveryStatus"], required: true },
+    value: { type: String, required: true },
+    changedAt: { type: Date, default: Date.now },
+    changedBy: {
+      staffId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      name: { type: String, trim: true },
+    },
+  },
+  { _id: false }
+);
+
+const orderSchema = new mongoose.Schema(
+  {
+    // 1. Mã đơn — tự sinh dạng ORD-0001 nếu không truyền lên
+    orderId: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+
+    // 2. Ngày giao (ngày tạo đơn dùng luôn createdAt của timestamps)
+    deliveryDate: { type: Date },
+
+    // 3. Nhân viên bán hàng — tham chiếu tài khoản thật trong User
+    salesperson: {
+      staffId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+      name: { type: String, required: true, trim: true },
+    },
+
+    // 4. Khách hàng — customerId luôn được gán (chọn khách có sẵn hoặc tự
+    // tạo khách mới khi tạo đơn, xem resolveCustomer() ở order.service.js).
+    // name/phone lưu nhúng lại (snapshot tại thời điểm đặt đơn) để không cần
+    // join khi hiển thị và giữ nguyên lịch sử nếu khách đổi tên/SĐT sau này.
+    customer: {
+      customerId: { type: mongoose.Schema.Types.ObjectId, ref: "Customer", required: true },
+      name: { type: String, required: true, trim: true },
+      phone: { type: String, trim: true },
+      note: { type: String, trim: true },
+    },
+
+    // Nguồn khách — kênh dẫn khách cho đơn này (Facebook, Zalo, giới thiệu...)
+    source: { type: String, trim: true },
+
+    // 5. Chi tiết sản phẩm (tùy chọn — có thể tạo đơn chỉ ghi tổng tiền, không liệt kê từng sản phẩm)
+    items: {
+      type: [orderItemSchema],
+      default: [],
+    },
+
+    // 6. Tổng tiền — nhập 1 số tiền (USD) + 1 tỉ giá riêng cho đơn này (mỗi
+    // khu vực bán tỉ giá khác nhau). totalVND KHÔNG nhận trực tiếp từ client,
+    // luôn tự tính = totalUSD * exchangeRate (xem pre("save") bên dưới +
+    // updateOrder ở order.service.js), dùng để tính công nợ/lương.
+    summary: {
+      subtotal: { type: Number, default: 0, min: 0 },
+      discount: { type: Number, default: 0, min: 0 },
+      shipping: { type: Number, default: 0, min: 0 },
+      totalUSD: { type: Number, default: 0, min: 0 },
+      exchangeRate: { type: Number, default: 0, min: 0 },
+      totalVND: { type: Number, default: 0, min: 0 },
+    },
+
+    // Hoa hồng của nhân viên bán hàng cho đơn này — phục vụ tính lương sau này.
+    // % nhập tay (mỗi đơn có thể khác nhau), commission (VNĐ) luôn tự tính =
+    // summary.totalVND * commissionPercent / 100 — không nhận trực tiếp từ
+    // client (xem pre("save") bên dưới + updateOrder ở order.service.js).
+    commissionPercent: { type: Number, default: 0, min: 0, max: 100 },
+    commission: { type: Number, default: 0, min: 0 },
+
+    // 7. Trạng thái đơn hàng
+    status: {
+      type: String,
+      enum: Object.values(ORDER_STATUS),
+      default: ORDER_STATUS.PENDING,
+    },
+
+    // 8. Trạng thái giao hàng
+    deliveryStatus: {
+      type: String,
+      enum: Object.values(DELIVERY_STATUS),
+      default: DELIVERY_STATUS.PENDING,
+    },
+
+    // 9. Công nợ — tính trên totalVND (đơn vị lương/công nợ mặc định là VND)
+    paidAmount: { type: Number, default: 0, min: 0 },
+    balance: { type: Number, default: 0 },
+
+    notes: { type: String, trim: true },
+    images: { type: [String], default: [] },
+
+    statusHistory: { type: [statusHistoryEntrySchema], default: [] },
+  },
+  { timestamps: true }
+);
+
+orderSchema.index({ "customer.customerId": 1 });
+orderSchema.index({ "salesperson.staffId": 1 });
+orderSchema.index({ createdAt: -1 });
+orderSchema.index({ status: 1 });
+orderSchema.index({ deliveryStatus: 1 });
+
+// Chỉ áp dụng khi tạo mới qua Model.create()/doc.save() — khi cập nhật qua
+// findByIdAndUpdate, totalVND/balance/commission được tính tường minh ở
+// service layer (xem order.service.js).
+orderSchema.pre("save", function computeDerivedFields() {
+  if (this.summary) {
+    this.summary.totalVND = (this.summary.totalUSD || 0) * (this.summary.exchangeRate || 0);
+  }
+  this.balance = (this.summary?.totalVND || 0) - (this.paidAmount || 0);
+  this.commission = ((this.summary?.totalVND || 0) * (this.commissionPercent || 0)) / 100;
+});
+
+orderSchema.methods.toSafeObject = function toSafeObject() {
+  const obj = this.toObject({ versionKey: false });
+  obj.id = obj._id;
+  delete obj._id;
+  return obj;
+};
+
+module.exports = mongoose.model("Order", orderSchema);
