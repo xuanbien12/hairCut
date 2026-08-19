@@ -1,6 +1,6 @@
 const userRepository = require("../repositories/user.repository");
 const ApiError = require("../utils/ApiError");
-const { hashPassword } = require("../utils/password");
+const { hashPassword, comparePassword } = require("../utils/password");
 const { ROLES } = require("../constants/roles");
 const pick = require("../utils/pick");
 
@@ -109,6 +109,21 @@ class UserService {
       throw ApiError.notFound("Không tìm thấy người dùng");
     }
     return updated.toSafeObject();
+  }
+
+  async changeOwnPassword(userId, currentPassword, newPassword) {
+    const user = await userRepository.findByIdWithPassword(userId);
+    if (!user) {
+      throw ApiError.notFound("Không tìm thấy người dùng");
+    }
+
+    const isMatch = await comparePassword(currentPassword, user.password);
+    if (!isMatch) {
+      throw ApiError.badRequest("Mật khẩu hiện tại không đúng");
+    }
+
+    const hashedPassword = await hashPassword(newPassword);
+    await userRepository.updateById(userId, { password: hashedPassword });
   }
 
   async deleteUser(id) {

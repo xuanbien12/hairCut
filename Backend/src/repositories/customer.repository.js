@@ -10,6 +10,14 @@ class CustomerRepository {
     return Customer.findById(id);
   }
 
+  /** excludeId dùng khi update — bỏ qua chính khách đang sửa lúc kiểm tra trùng SĐT. */
+  async findByPhone(phone, excludeId) {
+    if (!phone) return null;
+    const filter = { phone };
+    if (excludeId) filter._id = { $ne: excludeId };
+    return Customer.findOne(filter);
+  }
+
   async findPaginated({ page, limit, search }) {
     const filter = {};
 
@@ -26,6 +34,10 @@ class CustomerRepository {
     ]);
 
     return { customers, total };
+  }
+
+  async count() {
+    return Customer.countDocuments();
   }
 
   async updateById(id, updateData) {

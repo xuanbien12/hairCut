@@ -17,6 +17,26 @@
   --color-text-muted: #6b6375;
   --color-border: #e5e4e7;
   --color-primary-contrast: #ffffff;
+
+  /* Semantic status colors (order/delivery status pills) — fixed meaning
+   * (default/blue/green/red), deliberately NOT derived from --color-border
+   * so they stay readable/consistent no matter the active accent (e.g. pink
+   * theme's pink border must not bleed into a "green = completed" pill).
+   * --status-default-border in particular is a literal (not var(--color-border))
+   * for exactly that reason — --color-border itself DOES go pink for the
+   * pink theme below, on purpose, for every other bordered element. */
+  --status-default-bg: var(--color-surface);
+  --status-default-border: #e5e4e7;
+  --status-default-text: var(--color-text-muted);
+  --status-blue-bg: #e6f4ff;
+  --status-blue-border: #91caff;
+  --status-blue-text: #0958d9;
+  --status-green-bg: #f6ffed;
+  --status-green-border: #b7eb8f;
+  --status-green-text: #389e0d;
+  --status-red-bg: #fff2f0;
+  --status-red-border: #ffccc7;
+  --status-red-text: #cf1322;
 }
 
 :root,
@@ -28,8 +48,13 @@
 }
 
 :root[data-theme='pink'] {
-  --color-primary: #ffc2d1;
+  --color-primary: #ec4899;
   --color-primary-soft: #fff0f4;
+  /* Same value as antd's colorBorder override in theme.tokens.ts — applies
+   * to every plain (non-antd) bordered element too: sidebar, cards, column
+   * dividers... See --status-default-border above for the 1 deliberate
+   * exception. */
+  --color-border: #ec4899;
 }
 
 :root[data-theme='black'] {
@@ -41,6 +66,20 @@
   --color-primary: #ff6fa5;
   --color-primary-contrast: #1a1420;
   --color-primary-soft: #2e1c26;
+
+  /* Dark-friendly variants of the semantic status colors above. */
+  --status-default-bg: var(--color-surface);
+  --status-default-border: #2e2b31;
+  --status-default-text: var(--color-text-muted);
+  --status-blue-bg: #111a2c;
+  --status-blue-border: #15325b;
+  --status-blue-text: #1668dc;
+  --status-green-bg: #162312;
+  --status-green-border: #274916;
+  --status-green-text: #49aa19;
+  --status-red-bg: #2a1215;
+  --status-red-border: #58181c;
+  --status-red-text: #d32029;
 }
 
 :root {

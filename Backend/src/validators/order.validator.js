@@ -28,6 +28,8 @@ const createOrderValidator = [
     .isFloat({ min: 0, max: 100 })
     .withMessage("% hoa hồng phải từ 0 đến 100"),
   body("paidAmount").optional().isFloat({ min: 0 }).withMessage("Số tiền đã thanh toán không hợp lệ"),
+  body("pointsUsed").optional().isFloat({ min: 0 }).withMessage("Số điểm dùng không hợp lệ"),
+  body("discountUSD").optional().isFloat({ min: 0 }).withMessage("Giảm giá quy đổi (USD) không hợp lệ"),
 
   body("status").optional().isIn(Object.values(ORDER_STATUS)).withMessage(`Trạng thái đơn phải là: ${Object.values(ORDER_STATUS).join(", ")}`),
   body("deliveryStatus")
@@ -67,6 +69,8 @@ const updateOrderValidator = [
     .optional()
     .isFloat({ min: 0, max: 100 })
     .withMessage("% hoa hồng phải từ 0 đến 100"),
+  body("pointsUsed").optional().isFloat({ min: 0 }).withMessage("Số điểm dùng không hợp lệ"),
+  body("discountUSD").optional().isFloat({ min: 0 }).withMessage("Giảm giá quy đổi (USD) không hợp lệ"),
 
   body("notes").optional().trim(),
   body("images").optional().isArray(),

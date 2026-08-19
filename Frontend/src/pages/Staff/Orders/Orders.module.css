@@ -27,6 +27,10 @@
   width: 180px;
 }
 
+.dateRangePicker {
+  width: 260px;
+}
+
 .actions {
   display: flex;
   gap: 8px;

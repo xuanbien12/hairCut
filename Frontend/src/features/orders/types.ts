@@ -71,6 +71,12 @@ export type Order = {
   deliveryStatus: DeliveryStatus
   /** Số tiền khách đã trả, tính bằng USD (giống totalUSD). */
   paidAmount: number
+  /** Số điểm khách dùng — trừ ngay vào điểm khách lúc lưu đơn (khác
+   * pointsAwarded). Chỉ lưu lại để tra cứu, không ảnh hưởng balance/commission. */
+  pointsUsed: number
+  /** Số tiền giảm giá (USD) nhân viên tự nhập tay, độc lập với pointsUsed
+   * (không tự quy đổi theo tỉ lệ nào). Chỉ lưu lại để tra cứu. */
+  discountUSD: number
   /** Công nợ (VNĐ) — server tự tính = totalVND - paidAmount*exchangeRate. */
   balance: number
   notes?: string
@@ -112,6 +118,10 @@ export type CreateOrderPayload = {
   summary?: OrderSummaryInput
   commissionPercent?: number
   paidAmount?: number
+  /** Số điểm khách dùng, mặc định 0 — chỉ lưu lại để tra cứu. */
+  pointsUsed?: number
+  /** Số tiền giảm giá (USD) nhập tay, độc lập với pointsUsed. */
+  discountUSD?: number
   notes?: string
   images?: string[]
   /** Chỉ admin dùng được — gán đơn cho 1 nhân viên khác thay vì chính mình. */
@@ -127,6 +137,8 @@ export type UpdateOrderPayload = Partial<{
   items: OrderItemInput[]
   summary: OrderSummaryInput
   commissionPercent: number
+  pointsUsed: number
+  discountUSD: number
   notes: string
   images: string[]
 }>
@@ -150,4 +162,25 @@ export type RevenueBySalesperson = {
   totalRevenue: number
   totalCommission: number
   orderCount: number
+}
+
+export type OrderDashboardTrendPoint = {
+  /** Số tháng (1-12) nếu granularity="month", hoặc số ngày trong tháng nếu granularity="day". */
+  key: number
+  totalOrders: number
+  totalRevenueVND: number
+}
+
+/**
+ * Không giới hạn admin (khác Revenue* ở trên) — dùng cho trang Dashboard
+ * nhân viên. Lọc theo `year` (+ `month` tùy chọn) khi gọi API — có `month`
+ * thì granularity="day" (trend theo ngày trong tháng đó), không có
+ * `month` thì granularity="month" (trend theo tháng trong năm đó), khớp
+ * quy ước "lọc năm -> theo tháng, lọc tháng -> theo ngày" ở trang Tiền lương.
+ */
+export type OrderDashboardSummary = {
+  totalOrders: number
+  statusBreakdown: Record<OrderStatus, number>
+  granularity: 'month' | 'day'
+  trend: OrderDashboardTrendPoint[]
 }

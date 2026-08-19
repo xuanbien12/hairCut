@@ -88,11 +88,12 @@ const orderSchema = new mongoose.Schema(
     commissionPercent: { type: Number, default: 0, min: 0, max: 100 },
     commission: { type: Number, default: 0, min: 0 },
 
-    // 7. Trạng thái đơn hàng
+    // 7. Trạng thái đơn hàng — đơn mới tạo bỏ qua "pending", vào thẳng
+    // "processing" (xem createOrder() ở order.service.js).
     status: {
       type: String,
       enum: Object.values(ORDER_STATUS),
-      default: ORDER_STATUS.PENDING,
+      default: ORDER_STATUS.PROCESSING,
     },
 
     // 8. Trạng thái giao hàng
@@ -117,6 +118,20 @@ const orderSchema = new mongoose.Schema(
     // "completed", kể cả nếu totalUSD có bị sửa sau đó (xem updateStatus()
     // ở order.service.js).
     pointsAwarded: { type: Number, default: 0 },
+
+    // Số điểm khách DÙNG để giảm giá đơn này (khác pointsAwarded ở trên —
+    // pointsAwarded là điểm CỘNG khi đơn hoàn thành). Trừ vào customer.points
+    // NGAY khi đơn được tạo/sửa (không đợi completed, giống áp mã giảm giá),
+    // hoàn lại nếu đơn bị xóa hoặc sửa giảm/bỏ số điểm dùng (xem
+    // order.service.js). CHỈ lưu lại để tra cứu — KHÔNG can thiệp vào
+    // balance/commission của đơn (khác với cách paidAmount/shipping ảnh
+    // hưởng các số liệu đó).
+    pointsUsed: { type: Number, default: 0, min: 0 },
+
+    // Số tiền giảm giá (USD) nhân viên tự nhập tay khi dùng điểm — độc lập
+    // với pointsUsed (không tự quy đổi theo tỉ lệ điểm/USD nào), chỉ lưu lại
+    // để tra cứu. Không ảnh hưởng balance/commission của đơn.
+    discountUSD: { type: Number, default: 0, min: 0 },
 
     statusHistory: { type: [statusHistoryEntrySchema], default: [] },
   },

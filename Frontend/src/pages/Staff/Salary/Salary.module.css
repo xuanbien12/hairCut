@@ -1,6 +1,12 @@
-.yearSelect {
-  min-width: 160px;
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 16px;
+}
+
+.filterSelect {
+  min-width: 180px;
 }
 
 .clickableRow {

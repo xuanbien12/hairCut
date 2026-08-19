@@ -62,6 +62,11 @@ const getRevenueBySalesperson = asyncHandler(async (req, res) => {
   res.status(200).json(new ApiResponse(200, "Lấy doanh thu & hoa hồng theo nhân viên thành công", data));
 });
 
+const getDashboardSummary = asyncHandler(async (req, res) => {
+  const data = await orderService.getDashboardSummary(req.query);
+  res.status(200).json(new ApiResponse(200, "Lấy tổng quan dashboard thành công", data));
+});
+
 module.exports = {
   createOrder,
   listOrders,
@@ -75,4 +80,5 @@ module.exports = {
   getRevenueSummary,
   getRevenueByMonth,
   getRevenueBySalesperson,
+  getDashboardSummary,
 };

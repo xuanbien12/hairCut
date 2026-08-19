@@ -22,6 +22,10 @@ class UserRepository {
     return User.findOne({ username }).select("+password");
   }
 
+  async findByIdWithPassword(id) {
+    return User.findById(id).select("+password");
+  }
+
   async findByEmailOrUsernameWithPassword(identifier) {
     return User.findOne({
       $or: [{ username: identifier }, { email: identifier }],

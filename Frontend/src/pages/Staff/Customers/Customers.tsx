@@ -1,6 +1,8 @@
-import { isAxiosError } from 'axios'
-import { Input, message, Popconfirm, Table, Typography } from 'antd'
+import { ShoppingOutlined } from '@ant-design/icons'
+import { Input, message, Table, Typography } from 'antd'
 import { useState } from 'react'
+import { DeleteButton } from '@/components/common/DeleteButton'
+import { EditButton } from '@/components/common/EditButton'
 import { Button } from '@/components/ui/Button'
 import { CustomerFormModal, type CustomerFormValues } from '@/features/customers/components/CustomerFormModal'
 import { CustomerOrdersModal } from '@/features/customers/components/CustomerOrdersModal'
@@ -11,18 +13,12 @@ import {
 } from '@/features/customers/hooks/useCustomerMutations'
 import { useCustomers } from '@/features/customers/hooks/useCustomers'
 import type { Customer, CustomerListParams } from '@/features/customers/types'
+import { extractErrorMessage } from '@/utils'
 import styles from './Customers.module.css'
 
 const { Title } = Typography
 
 const DEFAULT_FILTERS: CustomerListParams = { page: 1, limit: 10 }
-
-function extractErrorMessage(err: unknown, fallback: string) {
-  if (isAxiosError<{ message?: string }>(err)) {
-    return err.response?.data?.message ?? fallback
-  }
-  return fallback
-}
 
 const COLUMNS = (
   openEditModal: (c: Customer) => void,
@@ -49,6 +45,19 @@ const COLUMNS = (
     render: (points: number) => (points ?? 0).toLocaleString('vi-VN'),
   },
   {
+    title: 'Tổng đơn hàng',
+    dataIndex: 'totalOrders',
+    key: 'totalOrders',
+    render: (totalOrders?: number) => (totalOrders ?? 0).toLocaleString('vi-VN'),
+  },
+  {
+    title: 'Lần mua gần nhất',
+    dataIndex: 'lastPurchaseAt',
+    key: 'lastPurchaseAt',
+    render: (lastPurchaseAt?: string | null) =>
+      lastPurchaseAt ? new Date(lastPurchaseAt).toLocaleDateString('vi-VN') : '—',
+  },
+  {
     title: 'Ngày tạo',
     dataIndex: 'createdAt',
     key: 'createdAt',
@@ -59,24 +68,21 @@ const COLUMNS = (
     key: 'actions',
     render: (_: unknown, customer: Customer) => (
       <div className={styles.actions}>
-        <Button size="small" onClick={() => openEditModal(customer)}>
-          Sửa
-        </Button>
-        <Button size="small" onClick={() => openOrdersModal(customer)}>
+        <EditButton onClick={() => openEditModal(customer)} />
+        <Button
+          size="small"
+          color="primary"
+          variant="outlined"
+          icon={<ShoppingOutlined />}
+          onClick={() => openOrdersModal(customer)}
+        >
           Xem đơn hàng
         </Button>
-        <Popconfirm
+        <DeleteButton
           title="Xóa khách hàng này?"
           description="Không thể xóa nếu khách đã có đơn hàng hoàn thành."
-          okText="Xóa"
-          cancelText="Hủy"
-          okButtonProps={{ danger: true }}
           onConfirm={() => handleDelete(customer)}
-        >
-          <Button size="small" danger>
-            Xóa
-          </Button>
-        </Popconfirm>
+        />
       </div>
     ),
   },
@@ -176,6 +182,7 @@ export function Customers() {
         columns={COLUMNS(openEditModal, openOrdersModal, handleDelete)}
         dataSource={data?.items}
         loading={isLoading || isFetching}
+        scroll={{ x: 'max-content' }}
         pagination={{
           current: data?.pagination.page ?? filters.page,
           pageSize: data?.pagination.limit ?? filters.limit,

@@ -33,6 +33,11 @@ const getCustomerOrderSummary = asyncHandler(async (req, res) => {
   res.status(200).json(new ApiResponse(200, "Lấy lịch sử mua hàng thành công", result));
 });
 
+const getTopCustomers = asyncHandler(async (req, res) => {
+  const result = await customerService.getTopCustomers(req.query);
+  res.status(200).json(new ApiResponse(200, "Lấy top khách hàng thành công", result));
+});
+
 module.exports = {
   listCustomers,
   getCustomerById,
@@ -40,4 +45,5 @@ module.exports = {
   updateCustomer,
   deleteCustomer,
   getCustomerOrderSummary,
+  getTopCustomers,
 };

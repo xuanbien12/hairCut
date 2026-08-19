@@ -1,0 +1,53 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    filter 0.15s ease,
+    transform 0.1s ease;
+}
+
+.pill:hover {
+  filter: brightness(0.97);
+}
+
+.pill:active {
+  transform: scale(0.97);
+}
+
+.pillIcon {
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+.default {
+  background: var(--status-default-bg);
+  border-color: var(--status-default-border);
+  color: var(--status-default-text);
+}
+
+.blue {
+  background: var(--status-blue-bg);
+  border-color: var(--status-blue-border);
+  color: var(--status-blue-text);
+}
+
+.green {
+  background: var(--status-green-bg);
+  border-color: var(--status-green-border);
+  color: var(--status-green-text);
+}
+
+.red {
+  background: var(--status-red-bg);
+  border-color: var(--status-red-border);
+  color: var(--status-red-text);
+}

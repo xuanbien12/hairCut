@@ -8,12 +8,17 @@
  * cssinjs, so they can land AFTER this stylesheet in the cascade — without
  * !important these rules would be overridden unpredictably depending on
  * mount order.
+ *
+ * Select target note: newer antd (v6) renders the bordered box directly on
+ * `.ant-select` itself — there is no separate `.ant-select-selector` child
+ * anymore. Don't reintroduce a `.ant-select-selector` descendant selector
+ * here, it silently matches nothing.
  */
 .ant-input,
 .ant-input-number,
 .ant-input-affix-wrapper,
 .ant-picker,
-.ant-select:not(.ant-select-customize-input) .ant-select-selector {
+.ant-select:not(.ant-select-customize-input) {
   background: var(--color-bg) !important;
   border-color: var(--color-border) !important;
   box-shadow: none !important;
@@ -26,7 +31,7 @@
 .ant-input-number:hover,
 .ant-input-affix-wrapper:hover,
 .ant-picker:hover,
-.ant-select:not(.ant-select-customize-input):hover .ant-select-selector {
+.ant-select:not(.ant-select-customize-input):hover {
   background: var(--color-bg) !important;
   border-color: var(--color-primary) !important;
 }
@@ -36,7 +41,7 @@
 .ant-input-number-focused,
 .ant-input-affix-wrapper-focused,
 .ant-picker-focused,
-.ant-select-focused:not(.ant-select-customize-input) .ant-select-selector {
+.ant-select-focused:not(.ant-select-customize-input) {
   background: var(--color-bg) !important;
   border-color: var(--color-primary) !important;
   box-shadow: 0 0 0 3px var(--color-primary-soft) !important;
@@ -59,7 +64,7 @@
 .ant-input-number-disabled .ant-input-number-input,
 .ant-input-affix-wrapper-disabled,
 .ant-picker-disabled,
-.ant-select-disabled:not(.ant-select-customize-input) .ant-select-selector {
+.ant-select-disabled:not(.ant-select-customize-input) {
   background: var(--color-surface) !important;
   border-color: var(--color-border) !important;
   color: var(--color-text-muted) !important;
@@ -70,7 +75,7 @@
 .ant-input-number-disabled:hover,
 .ant-input-affix-wrapper-disabled:hover,
 .ant-picker-disabled:hover,
-.ant-select-disabled:not(.ant-select-customize-input):hover .ant-select-selector {
+.ant-select-disabled:not(.ant-select-customize-input):hover {
   background: var(--color-surface) !important;
   border-color: var(--color-border) !important;
 }

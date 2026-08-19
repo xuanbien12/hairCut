@@ -12,6 +12,10 @@ const env = {
   cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME,
   cloudinaryApiKey: process.env.CLOUDINARY_API_KEY,
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET,
+  adminUsername: process.env.ADMIN_USERNAME || "admin",
+  adminPassword: process.env.ADMIN_PASSWORD || "Bien2001",
+  adminEmail: process.env.ADMIN_EMAIL || "admin@bantoc.local",
+  adminFullName: process.env.ADMIN_FULLNAME || "Admin",
 };
 
 module.exports = env;

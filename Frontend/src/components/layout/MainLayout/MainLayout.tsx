@@ -6,10 +6,9 @@ const { Content, Footer } = Layout
 
 /**
  * Shared page shell (header/content/footer). Every page should render inside this.
- * The theme switcher is NOT rendered here — it's a global floating widget
- * mounted once at the app root (see App.tsx) so it appears on every page.
- * Header dùng chung AppHeader (cũng được DashboardShell tái sử dụng) —
- * tự hiện avatar/dropdown tài khoản khi đã đăng nhập, hoặc "Đăng nhập" khi chưa.
+ * Header dùng chung AppHeader (cũng được DashboardShell tái sử dụng) — tự
+ * hiện avatar/dropdown tài khoản + ThemeSwitcher khi đã đăng nhập, hoặc
+ * "Đăng nhập" khi chưa.
  */
 export function MainLayout({ children }: { children: ReactNode }) {
   return (

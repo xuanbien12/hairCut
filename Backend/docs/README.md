@@ -70,11 +70,17 @@ http://localhost:5000/api
 
 `role` trong object user chỉ nhận `"admin"` hoặc `"user"`. Không có API nào cho phép người dùng tự đặt role của mình — chỉ admin mới đổi được role của người khác (xem [account.md § 6](./account.md#6-quản-lý-người-dùng-dành-cho-admin)). Frontend dựa vào `role` để ẩn/hiện menu quản trị, nhưng đây chỉ là UX — backend luôn tự chặn ở tầng API (trả `403`) nên không cần lo bị bypass.
 
-## 5. Tài khoản admin mặc định (môi trường dev)
+## 5. Tài khoản admin mặc định
+
+Server tự kiểm tra và tạo tài khoản admin mỗi khi khởi động (`server.js` gọi `ensureAdminAccount()` sau khi kết nối DB) — nếu username đó đã tồn tại thì bỏ qua, nên không tạo trùng và không cần chạy tay.
+
+Thông tin mặc định (đổi được qua biến môi trường `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_FULLNAME` — xem `.env.example`):
 
 ```
 username: admin
 password: Bien2001
 ```
 
-Tạo lại bằng lệnh `pnpm run seed:admin` trong thư mục `Backend` (script tự bỏ qua nếu đã tồn tại).
+⚠️ Khi deploy production, luôn đặt `ADMIN_PASSWORD` (và nên đổi `ADMIN_USERNAME`) qua biến môi trường trên server thay vì dùng giá trị mặc định.
+
+Vẫn có thể chạy tay bằng `pnpm run seed:admin` trong thư mục `Backend` nếu cần (ví dụ tạo admin mà không khởi động cả server).

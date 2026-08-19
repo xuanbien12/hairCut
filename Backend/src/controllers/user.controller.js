@@ -33,4 +33,18 @@ const updateMyProfile = asyncHandler(async (req, res) => {
   res.status(200).json(new ApiResponse(200, "Cập nhật hồ sơ thành công", user));
 });
 
-module.exports = { listUsers, getUserById, createUser, updateUser, deleteUser, updateMyProfile };
+const changeMyPassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  await userService.changeOwnPassword(req.user.id, currentPassword, newPassword);
+  res.status(200).json(new ApiResponse(200, "Đổi mật khẩu thành công", null));
+});
+
+module.exports = {
+  listUsers,
+  getUserById,
+  createUser,
+  updateUser,
+  deleteUser,
+  updateMyProfile,
+  changeMyPassword,
+};

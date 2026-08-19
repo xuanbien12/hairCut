@@ -1,11 +1,14 @@
-import { Input, message, Popconfirm, Select, Table, Tag } from 'antd'
+import { Input, message, Select, Table, Tag } from 'antd'
 import { useState } from 'react'
+import { DeleteButton } from '@/components/common/DeleteButton'
+import { EditButton } from '@/components/common/EditButton'
 import { Button } from '@/components/ui/Button'
 import { useUsers } from '@/features/users/hooks/useUsers'
 import { useCreateUser, useDeleteUser, useUpdateUser } from '@/features/users/hooks/useUserMutations'
 import type { User, UserListParams } from '@/features/users/types'
 import { UserFormModal, type UserFormValues } from '@/features/users/components/UserFormModal'
 import { useAuthStore } from '@/store/useAuthStore'
+import { extractErrorMessage } from '@/utils'
 import styles from './AdminUsers.module.css'
 
 const DEFAULT_FILTERS: UserListParams = { page: 1, limit: 10 }
@@ -49,7 +52,7 @@ export function AdminUsers() {
             message.success('Cập nhật người dùng thành công')
             closeModal()
           },
-          onError: () => message.error('Cập nhật thất bại. Vui lòng thử lại.'),
+          onError: (err) => message.error(extractErrorMessage(err, 'Cập nhật thất bại. Vui lòng thử lại.')),
         },
       )
     } else {
@@ -60,7 +63,10 @@ export function AdminUsers() {
             message.success('Tạo người dùng thành công')
             closeModal()
           },
-          onError: () => message.error('Tạo người dùng thất bại. Username/email có thể đã tồn tại.'),
+          onError: (err) =>
+            message.error(
+              extractErrorMessage(err, 'Tạo người dùng thất bại. Username/email có thể đã tồn tại.'),
+            ),
         },
       )
     }
@@ -69,7 +75,7 @@ export function AdminUsers() {
   function handleDelete(user: User) {
     deleteUser.mutate(user.id, {
       onSuccess: () => message.success('Đã xóa người dùng'),
-      onError: () => message.error('Xóa thất bại. Vui lòng thử lại.'),
+      onError: (err) => message.error(extractErrorMessage(err, 'Xóa thất bại. Vui lòng thử lại.')),
     })
   }
 
@@ -106,22 +112,12 @@ export function AdminUsers() {
       key: 'actions',
       render: (_: unknown, user: User) => (
         <div className={styles.actions}>
-          <Button size="small" onClick={() => openEditModal(user)}>
-            Sửa
-          </Button>
-          <Popconfirm
+          <EditButton onClick={() => openEditModal(user)} />
+          <DeleteButton
             title="Xóa người dùng này?"
-            description="Hành động này không thể hoàn tác."
-            okText="Xóa"
-            cancelText="Hủy"
-            okButtonProps={{ danger: true }}
             disabled={user.id === currentUser?.id}
             onConfirm={() => handleDelete(user)}
-          >
-            <Button size="small" danger disabled={user.id === currentUser?.id}>
-              Xóa
-            </Button>
-          </Popconfirm>
+          />
         </div>
       ),
     },
@@ -172,6 +168,7 @@ export function AdminUsers() {
         columns={columns}
         dataSource={data?.items}
         loading={isLoading || isFetching}
+        scroll={{ x: 'max-content' }}
         pagination={{
           current: data?.pagination.page ?? filters.page,
           pageSize: data?.pagination.limit ?? filters.limit,

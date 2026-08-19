@@ -41,3 +41,8 @@ export type UpdateMyProfilePayload = Partial<{
   email: string
   avatar: string
 }>
+
+export type ChangeMyPasswordPayload = {
+  currentPassword: string
+  newPassword: string
+}

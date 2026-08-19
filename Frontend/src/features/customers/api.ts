@@ -8,6 +8,7 @@ import type {
   UpdateCustomerPayload,
   CustomerOrderSummary,
   CustomerOrderSummaryParams,
+  TopCustomersResult,
 } from './types'
 
 export function listCustomers(params: CustomerListParams = {}) {
@@ -37,5 +38,12 @@ export function getCustomerOrderSummary(id: string, params: CustomerOrderSummary
   return axiosClient.get<ApiEnvelope<CustomerOrderSummary>, ApiEnvelope<CustomerOrderSummary>>(
     `/customers/${id}/orders`,
     { params },
+  )
+}
+
+export function getTopCustomers(limit = 5, year?: number, month?: number) {
+  return axiosClient.get<ApiEnvelope<TopCustomersResult>, ApiEnvelope<TopCustomersResult>>(
+    '/customers/reports/top',
+    { params: { limit, year, month } },
   )
 }

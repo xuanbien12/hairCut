@@ -3,6 +3,7 @@ import type { ApiEnvelope } from '@/types'
 import type {
   CreateOrderPayload,
   Order,
+  OrderDashboardSummary,
   OrderListParams,
   OrderListResult,
   RevenueByMonth,
@@ -74,5 +75,13 @@ export function getRevenueByMonth() {
 export function getRevenueBySalesperson() {
   return axiosClient.get<ApiEnvelope<RevenueBySalesperson[]>, ApiEnvelope<RevenueBySalesperson[]>>(
     '/orders/reports/revenue-by-salesperson',
+  )
+}
+
+/** Không giới hạn admin — dùng cho trang Dashboard nhân viên. `month` optional. */
+export function getOrderDashboardSummary(year: number, month?: number) {
+  return axiosClient.get<ApiEnvelope<OrderDashboardSummary>, ApiEnvelope<OrderDashboardSummary>>(
+    '/orders/reports/dashboard-summary',
+    { params: { year, month } },
   )
 }

@@ -23,11 +23,10 @@ const SWATCH_COLORS: Record<ThemeName, string> = {
 }
 
 /**
- * Global floating control for switching between the 3 app themes.
- * Rendered once at the app root (see App.tsx) so it stays pinned to the
- * right edge of the viewport, below the header, on every page — do not
- * re-render it inside individual pages/layouts. A gear icon toggles a
- * popover with the 3 color options.
+ * Control for switching between the 3 app themes — rendered inline inside
+ * AppHeader (see AppHeader.tsx) so it sits with the rest of the header
+ * controls on every authenticated page. A gear icon toggles a popover with
+ * the 3 color options.
  */
 export function ThemeSwitcher() {
   const { theme, setTheme } = useAppTheme()
@@ -50,11 +49,11 @@ export function ThemeSwitcher() {
   )
 
   return (
-    <Popover content={options} trigger="click" placement="left">
+    <Popover content={options} trigger="click" placement="bottomRight">
       <button
         type="button"
         aria-label="Chọn màu hệ thống"
-        className="fixed top-[140px] right-[24px] z-[1000] flex items-center justify-center w-[34px] h-[34px] rounded-full bg-(--color-surface) border border-(--color-border) shadow-[0_8px_24px_rgba(0,0,0,0.14)] text-(--color-text) text-[16px] cursor-pointer transition-[transform,color] duration-150 ease-in-out hover:text-(--color-primary) hover:rotate-30 max-md:top-[120px] max-md:right-[12px] max-md:w-[30px] max-md:h-[30px] max-md:text-[14px]"
+        className="flex items-center justify-center w-[34px] h-[34px] rounded-full bg-(--color-surface) border border-(--color-border) text-(--color-text) text-[16px] cursor-pointer transition-[transform,color] duration-150 ease-in-out hover:text-(--color-primary) hover:rotate-30"
       >
         <SettingOutlined />
       </button>

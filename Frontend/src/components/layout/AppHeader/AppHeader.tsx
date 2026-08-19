@@ -3,6 +3,7 @@ import { Avatar, Dropdown, Layout } from "antd";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AccountInfoModal } from "@/components/common/AccountInfoModal";
+import { ThemeSwitcher } from "@/components/common/ThemeSwitcher";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -29,7 +30,7 @@ export function AppHeader({ pageTitle, brand }: AppHeaderProps) {
   return (
     <>
       <Header
-        className="flex items-center justify-between gap-[16px] h-[72px] px-[32px] max-md:px-[16px]"
+        className="sticky top-0 z-10 flex items-center justify-between gap-[16px] h-[72px] px-[32px] max-md:px-[16px]"
         style={{ background: "var(--color-bg)", color: "var(--color-text)" }}
       >
         {brand ? (
@@ -49,55 +50,59 @@ export function AppHeader({ pageTitle, brand }: AppHeaderProps) {
           </span>
         )}
 
-        {user ? (
-          <Dropdown
-            trigger={["click"]}
-            placement="bottomRight"
-            menu={{
-              items: [
-                {
-                  key: "account",
-                  icon: <UserOutlined />,
-                  label: "Cập nhật thông tin",
-                  onClick: () => setAccountModalOpen(true),
-                },
-                { type: "divider" },
-                {
-                  key: "logout",
-                  icon: <LogoutOutlined />,
-                  label: "Đăng xuất",
-                  danger: true,
-                  onClick: logout,
-                },
-              ],
-            }}
-          >
-            <button
-              type="button"
-              className="flex items-center gap-[10px] py-[4px] pr-[10px] pl-[4px]  cursor-pointer"
+        <div className="flex items-center gap-[16px]">
+          <ThemeSwitcher />
+
+          {user ? (
+            <Dropdown
+              trigger={["click"]}
+              placement="bottomRight"
+              menu={{
+                items: [
+                  {
+                    key: "account",
+                    icon: <UserOutlined />,
+                    label: "Cập nhật thông tin",
+                    onClick: () => setAccountModalOpen(true),
+                  },
+                  { type: "divider" },
+                  {
+                    key: "logout",
+                    icon: <LogoutOutlined />,
+                    label: "Đăng xuất",
+                    danger: true,
+                    onClick: logout,
+                  },
+                ],
+              }}
             >
-              <Avatar
-                size={32}
-                src={user.avatar || undefined}
-                icon={<UserOutlined />}
-              />
-              <span
-                style={{ color: "var(--color-text)" }}
-                className="font-medium"
+              <button
+                type="button"
+                className="flex items-center gap-[10px] py-[4px] pr-[10px] pl-[4px]  cursor-pointer"
               >
-                {user.fullName}
-              </span>
-            </button>
-          </Dropdown>
-        ) : (
-          <Link
-            to="/login"
-            className="font-medium transition-colors duration-150 ease-in-out"
-            style={{ color: "var(--color-text)" }}
-          >
-            Đăng nhập
-          </Link>
-        )}
+                <Avatar
+                  size={32}
+                  src={user.avatar || undefined}
+                  icon={<UserOutlined />}
+                />
+                <span
+                  style={{ color: "var(--color-text)" }}
+                  className="font-medium"
+                >
+                  {user.fullName}
+                </span>
+              </button>
+            </Dropdown>
+          ) : (
+            <Link
+              to="/login"
+              className="font-medium transition-colors duration-150 ease-in-out"
+              style={{ color: "var(--color-text)" }}
+            >
+              Đăng nhập
+            </Link>
+          )}
+        </div>
       </Header>
 
       <AccountInfoModal

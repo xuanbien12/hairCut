@@ -1,6 +1,7 @@
 import { Alert, Form, Input } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
+import { extractErrorMessage } from '@/utils'
 import { useLogin } from '../hooks/useLogin'
 import { getRoleHomePath } from '../roleHomePath'
 import type { LoginPayload } from '../types'
@@ -23,7 +24,7 @@ export function LoginForm() {
             type="error"
             showIcon
             message="Đăng nhập thất bại"
-            description="Sai tên đăng nhập/email hoặc mật khẩu."
+            description={extractErrorMessage(error, 'Sai tên đăng nhập/email hoặc mật khẩu.')}
           />
         </Form.Item>
       )}

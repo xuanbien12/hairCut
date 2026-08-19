@@ -21,6 +21,9 @@ router.get("/reports/revenue", authorize(ROLES.ADMIN), orderController.getRevenu
 router.get("/reports/revenue-by-month", authorize(ROLES.ADMIN), orderController.getRevenueByMonth);
 router.get("/reports/revenue-by-salesperson", authorize(ROLES.ADMIN), orderController.getRevenueBySalesperson);
 router.get("/reports/unpaid", orderController.getUnpaidOrders);
+// Dashboard nhân viên — không giới hạn admin, số liệu gộp toàn hệ thống
+// (không phải báo cáo quản trị chi tiết như các report ở trên).
+router.get("/reports/dashboard-summary", orderController.getDashboardSummary);
 
 router.get("/", orderController.listOrders);
 router.post("/", createOrderValidator, validate, orderController.createOrder);

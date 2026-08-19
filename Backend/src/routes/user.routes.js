@@ -8,11 +8,19 @@ const {
   createUserValidator,
   adminUpdateUserValidator,
   updateProfileValidator,
+  changePasswordValidator,
 } = require("../validators/user.validator");
 
 const router = express.Router();
 
 router.patch("/me", authenticate, updateProfileValidator, validate, userController.updateMyProfile);
+router.patch(
+  "/me/password",
+  authenticate,
+  changePasswordValidator,
+  validate,
+  userController.changeMyPassword
+);
 
 router.get("/", authenticate, authorize(ROLES.ADMIN), userController.listUsers);
 router.get("/:id", authenticate, authorize(ROLES.ADMIN), userController.getUserById);

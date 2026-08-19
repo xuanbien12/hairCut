@@ -2,6 +2,7 @@ import { Layout, Menu } from 'antd'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AppHeader } from '@/components/layout/AppHeader'
+import styles from './DashboardShell.module.css'
 
 const { Sider, Content } = Layout
 
@@ -52,17 +53,17 @@ export function DashboardShell({ brandTo, pageTitle, navItems, children }: Dashb
           style={{ color: 'var(--color-text)' }}
         >
           <Link to={brandTo} className="text-inherit">
-            Bán Tóc
+            Quản lý bán tóc
           </Link>
         </div>
         <Menu
           mode="inline"
           selectedKeys={[location.pathname]}
-          className="border-e-0! px-[12px]! flex-1"
+          className={`border-e-0! px-[12px]! flex-1 ${styles.sidebarMenu}`}
           style={{ background: 'transparent' }}
           items={navItems.map((item) => ({
             key: item.key,
-            icon: item.icon,
+            icon: <span className={styles.navIconWrap}>{item.icon}</span>,
             label: <Link to={item.key}>{item.label}</Link>,
           }))}
         />

@@ -16,7 +16,12 @@ const customerSchema = new mongoose.Schema(
 );
 
 customerSchema.index({ name: 1 });
-customerSchema.index({ phone: 1 });
+// Unique nhưng chỉ áp dụng khi có SĐT (partial) — nhiều khách chưa nhập SĐT
+// vẫn để trống được, chỉ chặn trùng khi cả 2 đều có giá trị thật.
+customerSchema.index(
+  { phone: 1 },
+  { unique: true, partialFilterExpression: { phone: { $type: "string", $ne: "" } } }
+);
 
 customerSchema.methods.toSafeObject = function toSafeObject() {
   const obj = this.toObject({ versionKey: false });

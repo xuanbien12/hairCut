@@ -9,6 +9,8 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get("/", customerController.listCustomers);
+// Dashboard nhân viên — đăng ký trước "/:id" để không bị nuốt bởi param route.
+router.get("/reports/top", customerController.getTopCustomers);
 router.get("/:id", customerController.getCustomerById);
 router.get("/:id/orders", customerController.getCustomerOrderSummary);
 router.post("/", createCustomerValidator, validate, customerController.createCustomer);

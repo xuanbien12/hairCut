@@ -5,21 +5,24 @@ import {
   GiftOutlined,
   ShoppingOutlined,
 } from "@ant-design/icons";
-import { Input, Modal, Select, Statistic, Table, Tag } from "antd";
+import { Descriptions, Input, Modal, Select, Table, Tag } from "antd";
 import { useState } from "react";
+import { StatCard } from "@/components/common/StatCard";
 import {
   ORDER_STATUS_COLORS,
   ORDER_STATUS_OPTIONS,
 } from "@/features/orders/constants";
 import type { Order } from "@/features/orders/types";
-import { formatVND } from "@/utils";
+import { formatUSD, formatVND } from "@/utils";
 import { useCustomerOrderSummary } from "../hooks/useCustomerOrderSummary";
 import type { Customer, CustomerOrderSummaryParams } from "../types";
 import styles from "./CustomerOrdersModal.module.css";
 
 type CustomerOrdersModalProps = {
   open: boolean;
-  customer: Customer | null;
+  /** Chỉ dùng id + name (tiêu đề modal) — nhận Pick thay vì Customer đầy đủ
+   * để nơi gọi (VD Dashboard) không cần fetch/khớp toàn bộ shape Customer. */
+  customer: Pick<Customer, "id" | "name"> | null;
   onCancel: () => void;
 };
 
@@ -41,7 +44,14 @@ const COLUMNS = [
   {
     title: "Tổng tiền",
     key: "total",
-    render: (_: unknown, order: Order) => formatVND(order.summary.totalVND),
+    render: (_: unknown, order: Order) => (
+      <div>
+        <div>{formatUSD(order.summary.totalUSD)}</div>
+        <div className={styles.totalSecondary}>
+          {formatVND(order.summary.totalVND)}
+        </div>
+      </div>
+    ),
   },
   {
     title: "Trạng thái",
@@ -90,49 +100,57 @@ export function CustomerOrdersModal({
         if (isOpen) setParams(DEFAULT_PARAMS);
       }}
     >
+      {data?.customer ? (
+        <Descriptions
+          bordered
+          size="small"
+          column={3}
+          className={styles.customerInfo}
+        >
+          <Descriptions.Item label="Số điện thoại">
+            {data.customer.phone || "—"}
+          </Descriptions.Item>
+          <Descriptions.Item label="Nguồn khách">
+            {data.customer.source || "—"}
+          </Descriptions.Item>
+          <Descriptions.Item label="Ngày trở thành khách hàng">
+            {new Date(data.customer.createdAt).toLocaleDateString("vi-VN")}
+          </Descriptions.Item>
+        </Descriptions>
+      ) : null}
+
       <div className={styles.stats}>
-        <div className={styles.statBlock}>
-          <Statistic
-            title="Tổng số đơn"
-            value={data?.stats.totalOrders ?? 0}
-            prefix={<ShoppingOutlined className={styles.statIcon} />}
-          />
-        </div>
-        <div className={styles.statBlock}>
-          <Statistic
-            title="Số lần mua (đã hoàn thành)"
-            value={data?.stats.completedOrders ?? 0}
-            prefix={<CheckCircleOutlined className={styles.statIcon} />}
-          />
-        </div>
-        <div className={styles.statBlock}>
-          <Statistic
-            title="Tổng tiền đã mua"
-            value={formatVND(data?.stats.totalRevenue ?? 0)}
-            prefix={<DollarCircleOutlined className={styles.statIcon} />}
-          />
-        </div>
-        <div className={styles.statBlock}>
-          <Statistic
-            title="Điểm tích lũy"
-            value={data?.stats.totalPoints ?? 0}
-            suffix="điểm"
-            prefix={<GiftOutlined className={styles.statIcon} />}
-          />
-        </div>
-        <div className={styles.statBlock}>
-          <Statistic
-            title="Lần mua gần nhất"
-            value={
-              data?.stats.lastPurchaseAt
-                ? new Date(data.stats.lastPurchaseAt).toLocaleDateString(
-                    "vi-VN",
-                  )
-                : "Chưa có"
-            }
-            prefix={<ClockCircleOutlined className={styles.statIcon} />}
-          />
-        </div>
+        <StatCard
+          icon={<ShoppingOutlined />}
+          label="Tổng số đơn"
+          value={data?.stats.totalOrders ?? 0}
+        />
+        <StatCard
+          icon={<CheckCircleOutlined />}
+          label="Số lần mua (đã hoàn thành)"
+          value={data?.stats.completedOrders ?? 0}
+        />
+        <StatCard
+          icon={<DollarCircleOutlined />}
+          label="Tổng tiền đã mua"
+          value={formatVND(data?.stats.totalRevenue ?? 0)}
+        />
+        <StatCard
+          icon={<GiftOutlined />}
+          label="Điểm tích lũy"
+          value={`${data?.stats.totalPoints ?? 0} điểm`}
+        />
+        <StatCard
+          icon={<ClockCircleOutlined />}
+          label="Lần mua gần nhất"
+          value={
+            data?.stats.lastPurchaseAt
+              ? new Date(data.stats.lastPurchaseAt).toLocaleDateString(
+                  "vi-VN",
+                )
+              : "Chưa có"
+          }
+        />
       </div>
 
       <div className={styles.filters}>
@@ -163,6 +181,7 @@ export function CustomerOrdersModal({
         columns={COLUMNS}
         dataSource={data?.orders.items}
         loading={isLoading || isFetching}
+        scroll={{ x: 'max-content' }}
         pagination={{
           current: data?.orders.pagination.page ?? params.page,
           pageSize: data?.orders.pagination.limit ?? params.limit,

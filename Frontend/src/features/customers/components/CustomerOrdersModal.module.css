@@ -1,20 +1,12 @@
+.customerInfo {
+  margin-bottom: 16px;
+}
+
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.statBlock {
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-
-.statIcon {
-  color: var(--color-primary);
-  margin-right: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
 }
 
 .filters {
@@ -32,4 +24,9 @@
 
 .filterSelect {
   width: 200px;
+}
+
+.totalSecondary {
+  font-size: 12px;
+  color: var(--color-text-muted);
 }

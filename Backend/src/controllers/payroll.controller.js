@@ -17,6 +17,11 @@ const getMyMonthOverview = asyncHandler(async (req, res) => {
   res.status(200).json(new ApiResponse(200, "Lấy tổng quan lương tháng thành công", result));
 });
 
+const getMyYearlyOverview = asyncHandler(async (req, res) => {
+  const result = await payrollService.getYearlyOverview(req.user.id, req.query.year);
+  res.status(200).json(new ApiResponse(200, "Lấy tổng quan lương theo năm thành công", result));
+});
+
 const getPayrollById = asyncHandler(async (req, res) => {
   const payroll = await payrollService.getPayrollById(req.params.id);
   res.status(200).json(new ApiResponse(200, "Lấy bảng lương thành công", payroll));
@@ -50,6 +55,7 @@ module.exports = {
   listPayrolls,
   listMyPayrolls,
   getMyMonthOverview,
+  getMyYearlyOverview,
   getPayrollById,
   createPayroll,
   updatePayroll,

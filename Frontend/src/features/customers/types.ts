@@ -10,6 +10,10 @@ export type Customer = {
   source?: string
   /** Điểm tích lũy — cộng = tổng tiền (USD) khi đơn hoàn thành, trừ lại nếu đơn rời khỏi hoàn thành. */
   points: number
+  /** Tổng số đơn (mọi trạng thái) — chỉ có ở danh sách khách hàng (listCustomers), không có ở các endpoint khác. */
+  totalOrders?: number
+  /** Ngày đơn hoàn thành gần nhất, null nếu chưa có đơn nào hoàn thành — chỉ có ở danh sách khách hàng. */
+  lastPurchaseAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -65,3 +69,22 @@ export type CustomerOrderSummaryParams = Partial<{
   year: number
   sort: 'total_desc' | 'total_asc'
 }>
+
+/** 1 dòng trong bảng xếp hạng "Top khách hàng" — xem GET /customers/reports/top. */
+export type TopCustomerRow = {
+  customerId: string
+  name: string
+  phone?: string
+  totalOrders: number
+  totalValueVND: number
+  totalValueUSD: number
+  lastPurchaseAt: string
+}
+
+export type TopCustomersResult = {
+  totalCustomers: number
+  /** Xếp theo số đơn completed nhiều nhất — "khách mua nhiều lần nhất". */
+  byFrequency: TopCustomerRow[]
+  /** Xếp theo tổng giá trị đơn completed lớn nhất — "khách mua đơn giá trị lớn nhất". */
+  byValue: TopCustomerRow[]
+}

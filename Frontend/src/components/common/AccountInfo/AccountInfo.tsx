@@ -2,9 +2,11 @@ import { CameraOutlined, UserOutlined } from '@ant-design/icons'
 import { Avatar, Descriptions, Form, Input, message, Tag, Typography, Upload } from 'antd'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { ChangePasswordModal } from '@/features/users/components/ChangePasswordModal'
 import { useUpdateMyProfile } from '@/features/users/hooks/useUserMutations'
 import { uploadImage } from '@/features/uploads/api'
 import { useAuthStore } from '@/store/useAuthStore'
+import { extractErrorMessage } from '@/utils'
 
 const { Title } = Typography
 
@@ -31,6 +33,7 @@ export function AccountInfo() {
   // backend lúc bấm "Lưu thay đổi", không upload ngay khi chọn ảnh.
   const [pendingAvatar, setPendingAvatar] = useState<{ file: File; previewUrl: string } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -59,8 +62,8 @@ export function AccountInfo() {
       try {
         const envelope = await uploadImage(pendingAvatar.file)
         avatar = envelope.data.url
-      } catch {
-        message.error('Tải ảnh lên thất bại. Vui lòng thử lại.')
+      } catch (err) {
+        message.error(extractErrorMessage(err, 'Tải ảnh lên thất bại. Vui lòng thử lại.'))
         setSaving(false)
         return
       } finally {
@@ -78,7 +81,7 @@ export function AccountInfo() {
             setPendingAvatar(null)
           }
         },
-        onError: () => message.error('Cập nhật thất bại. Vui lòng thử lại.'),
+        onError: (err) => message.error(extractErrorMessage(err, 'Cập nhật thất bại. Vui lòng thử lại.')),
       },
     )
   }
@@ -131,6 +134,12 @@ export function AccountInfo() {
           Lưu thay đổi
         </Button>
       </Form>
+
+      <Button block className="mt-3!" onClick={() => setChangePasswordOpen(true)}>
+        Đổi mật khẩu
+      </Button>
+
+      <ChangePasswordModal open={changePasswordOpen} onCancel={() => setChangePasswordOpen(false)} />
     </div>
   )
 }

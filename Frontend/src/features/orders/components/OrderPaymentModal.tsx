@@ -1,6 +1,6 @@
 import { Form, InputNumber, Modal, Typography } from 'antd'
 import { useEffect } from 'react'
-import { formatVND } from '@/utils'
+import { formatUSD } from '@/utils'
 import type { Order } from '../types'
 
 const { Text } = Typography
@@ -18,12 +18,13 @@ type OrderPaymentModalProps = {
 }
 
 /** Quick modal to update how much a customer has paid so far (tính bằng
- * USD) — server tự quy đổi VNĐ theo exchangeRate của đơn để tính lại công nợ. */
+ * USD) — server tự quy đổi VNĐ theo exchangeRate của đơn để tính lại công nợ,
+ * nhưng modal này chỉ hiển thị USD cho dễ dùng (không quy đổi ra VNĐ). */
 export function OrderPaymentModal({ open, order, loading, onCancel, onSubmit }: OrderPaymentModalProps) {
   const [form] = Form.useForm<OrderPaymentFormValues>()
   const watchedPaidAmount = Form.useWatch('paidAmount', form)
-  const exchangeRate = order?.summary.exchangeRate ?? 0
-  const balancePreview = (order?.summary.totalVND ?? 0) - (watchedPaidAmount ?? 0) * exchangeRate
+  const totalUSD = order?.summary.totalUSD ?? 0
+  const balancePreviewUSD = totalUSD - (watchedPaidAmount ?? 0)
 
   useEffect(() => {
     if (open && order) {
@@ -45,8 +46,8 @@ export function OrderPaymentModal({ open, order, loading, onCancel, onSubmit }: 
       {order ? (
         <>
           <Text type="secondary">
-            Tổng tiền đơn: <strong>{formatVND(order.summary.totalVND)}</strong> — Công nợ hiện tại:{' '}
-            <strong>{formatVND(order.balance)}</strong>
+            Tổng tiền đơn: <strong>{formatUSD(totalUSD)}</strong> — Công nợ hiện tại:{' '}
+            <strong>{formatUSD(totalUSD - order.paidAmount)}</strong>
           </Text>
           <Form
             form={form}
@@ -58,14 +59,22 @@ export function OrderPaymentModal({ open, order, loading, onCancel, onSubmit }: 
               label="Tổng số tiền khách đã trả (USD, tính đến hiện tại)"
               name="paidAmount"
               tooltip="Đây là tổng lũy kế đã thanh toán tính bằng USD, không phải số tiền vừa trả thêm."
-              rules={[{ required: true, message: 'Vui lòng nhập số tiền đã thanh toán' }]}
+              rules={[
+                { required: true, message: 'Vui lòng nhập số tiền đã thanh toán' },
+                {
+                  validator: (_, value) =>
+                    value > totalUSD
+                      ? Promise.reject(new Error('Số tiền đã trả không được vượt quá tổng tiền đơn'))
+                      : Promise.resolve(),
+                },
+              ]}
               extra={
-                <Text type={balancePreview > 0 ? 'danger' : 'secondary'} style={{ fontSize: 12 }}>
-                  Công nợ sau khi lưu ≈ {formatVND(balancePreview)}
+                <Text type={balancePreviewUSD > 0 ? 'danger' : 'secondary'} style={{ fontSize: 12 }}>
+                  Công nợ sau khi lưu ≈ {formatUSD(balancePreviewUSD)}
                 </Text>
               }
             >
-              <InputNumber min={0} step={0.01} style={{ width: '100%' }} placeholder="0" />
+              <InputNumber min={0} max={totalUSD} step={0.01} style={{ width: '100%' }} placeholder="0" />
             </Form.Item>
           </Form>
         </>

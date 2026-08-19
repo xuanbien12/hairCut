@@ -164,6 +164,34 @@ Chỉ sửa được `username, fullName, email, avatar`. **Không thể tự đ
 
 ---
 
+## 5b. Tự đổi mật khẩu — `PATCH /users/me/password`
+
+Áp dụng cho cả `user` và `admin` khi tự đổi mật khẩu chính mình (khác mục 6.4 — admin đặt lại mật khẩu người khác không cần biết mật khẩu cũ). Header bắt buộc: `Authorization: Bearer <accessToken>`.
+
+**Body:**
+
+```json
+{
+  "currentPassword": "matkhaucu123",
+  "newPassword": "matkhaumoi456"
+}
+```
+
+| Field           | Bắt buộc | Ràng buộc                    |
+| --------------- | -------- | ------------------------------ |
+| currentPassword | ✅       | phải khớp mật khẩu hiện tại    |
+| newPassword     | ✅       | tối thiểu 6 ký tự              |
+
+**Response 200:**
+
+```json
+{ "success": true, "message": "Đổi mật khẩu thành công", "data": null }
+```
+
+**Lỗi thường gặp:** `400` thiếu field/mật khẩu mới quá ngắn/`currentPassword` sai · `401` chưa đăng nhập.
+
+---
+
 ## 6. Quản lý người dùng (dành cho admin)
 
 Tất cả endpoint dưới đây yêu cầu `Authorization: Bearer <accessToken>` của tài khoản có `role = "admin"` — nếu không sẽ nhận `403`.

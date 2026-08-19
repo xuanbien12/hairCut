@@ -15,7 +15,8 @@ Cả 2 giá trị đều **đóng băng lúc tạo bảng lương** — sau đó
 
 1. [Xem bảng lương của tôi](#1-xem-bảng-lương-của-tôi--get-payrollsme)
 2. [Tổng quan lương theo tháng (kèm đơn hàng)](#2-tổng-quan-lương-theo-tháng-kèm-đơn-hàng--get-payrollsmeoverview)
-3. [Quản lý bảng lương (admin)](#3-quản-lý-bảng-lương-dành-cho-admin)
+3. [Tổng quan lương theo năm (kèm biểu đồ)](#3-tổng-quan-lương-theo-năm-kèm-biểu-đồ--get-payrollsmeyearly-overview)
+4. [Quản lý bảng lương (admin)](#4-quản-lý-bảng-lương-dành-cho-admin)
 
 ---
 
@@ -106,6 +107,7 @@ Số liệu tổng hợp (`overview`) và danh sách `orders` **chỉ tính đơ
       "totalOrders": 12,
       "totalCustomers": 9,
       "totalOrderValue": 45000000,
+      "totalOrderValueUSD": 1800,
       "totalCommission": 1200000
     },
     "orders": [
@@ -113,7 +115,7 @@ Số liệu tổng hợp (`overview`) và danh sách `orders` **chỉ tính đơ
         "id": "...",
         "orderId": "ORD-0001",
         "customer": { "customerId": "", "name": "Nguyễn Thị B", "phone": "0900000000" },
-        "summary": { "totalVND": 3500000 },
+        "summary": { "totalVND": 3500000, "totalUSD": 140 },
         "commission": 100000,
         "status": "completed",
         "createdAt": "..."
@@ -123,17 +125,66 @@ Số liệu tổng hợp (`overview`) và danh sách `orders` **chỉ tính đơ
 }
 ```
 
-`payroll` là `null` nếu admin chưa tạo bảng lương cho tháng đó — `overview`/`orders` vẫn trả bình thường (dựa hoàn toàn vào đơn hàng), `overview.baseSalary`/`netSalary` sẽ là `0`.
+`payroll` là `null` nếu admin chưa tạo bảng lương cho tháng đó — `overview`/`orders` vẫn trả bình thường (dựa hoàn toàn vào đơn hàng). Khi đó `overview.baseSalary` **không phải `0`** — vẫn lấy theo cấu hình lương hiện hành của user (giống hệt logic sẽ dùng lúc admin tạo bảng lương thật, xem [salary-config.md](./salary-config.md)), và `overview.netSalary` = `baseSalary` (ước tính) + `totalCommission` (sống, chưa có thưởng/khấu trừ vì bảng lương chưa được chốt).
 
 **Lỗi thường gặp:** `400` thiếu/sai `month`/`year` · `401` chưa đăng nhập.
 
 ---
 
-## 3. Quản lý bảng lương (dành cho admin)
+## 3. Tổng quan lương theo năm (kèm biểu đồ) — `GET /payrolls/me/yearly-overview`
+
+Dùng cho trang "Tiền lương": khối thống kê tổng năm + biểu đồ theo tháng + xác định tháng lương cao/thấp nhất. Header bắt buộc: `Authorization: Bearer <accessToken>`. Chỉ trả dữ liệu của chính người gọi.
+
+Query bắt buộc: `year`.
+
+Ví dụ: `GET /payrolls/me/yearly-overview?year=2026`
+
+Trả về đủ 12 tháng (`months`, tháng 1→12). `totalOrders`/`totalOrderValueVND`/`totalOrderValueUSD`/`totalCommission` **luôn tính từ đơn hàng completed thật**, độc lập với việc admin đã tạo bảng lương hay chưa. Tháng nào chưa có bảng lương (`hasPayroll: false`) thì `baseSalary` lấy theo **cấu hình lương hiện hành** (không phải `0` — giống hệt mục 2), `netSalary` = `baseSalary` (ước tính) + `totalCommission` (sống), `isPaid: false`. `summary.highestMonth`/`lowestMonth` chỉ xét trong số các tháng **đã có bảng lương thật** (`hasPayroll: true`, số liệu đã chốt) — `null` nếu năm đó chưa có bảng lương nào, kể cả khi các tháng đó đã có ước tính `baseSalary`/`netSalary` > 0.
+
+**Response 200:**
+
+```json
+{
+  "success": true,
+  "message": "Lấy tổng quan lương theo năm thành công",
+  "data": {
+    "year": 2026,
+    "months": [
+      {
+        "month": 1,
+        "hasPayroll": true,
+        "baseSalary": 8000000,
+        "netSalary": 9600000,
+        "isPaid": true,
+        "totalOrders": 12,
+        "totalOrderValueVND": 45000000,
+        "totalOrderValueUSD": 1800,
+        "totalCommission": 1200000
+      }
+    ],
+    "summary": {
+      "totalBaseSalary": 96000000,
+      "totalNetSalary": 115200000,
+      "totalCommission": 14400000,
+      "totalOrders": 144,
+      "totalOrderValueVND": 540000000,
+      "totalOrderValueUSD": 21600,
+      "highestMonth": { "month": 7, "netSalary": 9800000 },
+      "lowestMonth": { "month": 2, "netSalary": 8900000 }
+    }
+  }
+}
+```
+
+**Lỗi thường gặp:** `400` thiếu/sai `year` · `401` chưa đăng nhập.
+
+---
+
+## 4. Quản lý bảng lương (dành cho admin)
 
 Tất cả endpoint dưới đây yêu cầu `Authorization: Bearer <accessToken>` của tài khoản có `role = "admin"` — nếu không sẽ nhận `403`.
 
-### 3.1. Danh sách bảng lương — `GET /payrolls`
+### 4.1. Danh sách bảng lương — `GET /payrolls`
 
 Query param giống mục 1, cộng thêm `userId` để lọc theo 1 nhân viên cụ thể:
 
@@ -147,11 +198,11 @@ Query param giống mục 1, cộng thêm `userId` để lọc theo 1 nhân viê
 
 **Response 200:** cùng dạng mục 1 (`items` + `pagination`), nhưng không giới hạn theo user gọi request.
 
-### 3.2. Xem chi tiết 1 bảng lương — `GET /payrolls/:id`
+### 4.2. Xem chi tiết 1 bảng lương — `GET /payrolls/:id`
 
 **Response 200:** object payroll (cùng dạng mục 1, `data` không bọc trong `items`). **Lỗi:** `400` `:id` không hợp lệ · `404` không tìm thấy bảng lương.
 
-### 3.3. Tạo bảng lương — `POST /payrolls`
+### 4.3. Tạo bảng lương — `POST /payrolls`
 
 **Không gửi `baseSalary`/`commission`** — server tự lấy/tính (xem giải thích ở đầu file). Nên cấu hình lương tháng đó qua [`POST /salary-configs`](./salary-config.md#2-tạo--cập-nhật-1-cấu-hình--post-salary-configs) trước khi tạo bảng lương, để `baseSalary` snapshot đúng ý.
 
@@ -181,7 +232,7 @@ Query param giống mục 1, cộng thêm `userId` để lọc theo 1 nhân viê
 
 **Response 201:** object payroll vừa tạo (`baseSalary`/`commission` đã được server điền tự động). **Lỗi:** `400` sai định dạng · `404` không tìm thấy `user` · `409` user này đã có bảng lương cho tháng/năm đó.
 
-### 3.4. Cập nhật bảng lương — `PATCH /payrolls/:id`
+### 4.4. Cập nhật bảng lương — `PATCH /payrolls/:id`
 
 Chỉ sửa được số liệu và trạng thái trả lương — **không sửa được `user`/`month`/`year`/`baseSalary`/`commission`** sau khi tạo (2 field này là snapshot; tạo bản ghi mới nếu nhập sai kỳ lương hoặc cấu hình lương sai từ đầu).
 
@@ -204,7 +255,7 @@ Chỉ sửa được số liệu và trạng thái trả lương — **không s�
 
 **Response 200:** object payroll đã cập nhật. **Lỗi:** `400` sai định dạng hoặc `:id` không hợp lệ · `404` không tìm thấy bảng lương.
 
-### 3.5. Xóa bảng lương — `DELETE /payrolls/:id`
+### 4.5. Xóa bảng lương — `DELETE /payrolls/:id`
 
 **Response 200:**
 

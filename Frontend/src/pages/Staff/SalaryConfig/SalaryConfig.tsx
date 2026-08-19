@@ -1,3 +1,4 @@
+import { DeleteButton } from "@/components/common/DeleteButton";
 import { Button } from "@/components/ui/Button";
 import {
   useBulkUpsertMySalaryConfigs,
@@ -8,8 +9,8 @@ import type {
   SalaryConfig,
   SalaryConfigListParams,
 } from "@/features/salaryConfig/types";
-import { formatVND } from "@/utils";
-import { message, Popconfirm, Select, Table, Typography } from "antd";
+import { extractErrorMessage, formatVND } from "@/utils";
+import { message, Select, Table, Typography } from "antd";
 import { useState } from "react";
 import styles from "./SalaryConfig.module.css";
 import {
@@ -45,17 +46,11 @@ const COLUMNS = (
     title: "Hành động",
     key: "actions",
     render: (_: unknown, record: SalaryConfig) => (
-      <Popconfirm
+      <DeleteButton
         title="Xóa cấu hình lương này?"
-        okText="Xóa"
-        cancelText="Hủy"
-        okButtonProps={{ danger: true, loading: deletingId === record.id }}
+        confirmLoading={deletingId === record.id}
         onConfirm={() => onDelete(record)}
-      >
-        <Button size="small" danger>
-          Xóa
-        </Button>
-      </Popconfirm>
+      />
     ),
   },
 ];
@@ -91,8 +86,8 @@ export function SalaryConfig() {
           message.success("Cấu hình lương thành công");
           setFormOpen(false);
         },
-        onError: () =>
-          message.error("Cấu hình lương thất bại. Vui lòng thử lại."),
+        onError: (err) =>
+          message.error(extractErrorMessage(err, "Cấu hình lương thất bại. Vui lòng thử lại.")),
       },
     );
   }
@@ -101,7 +96,7 @@ export function SalaryConfig() {
     setDeletingId(config.id);
     deleteConfig.mutate(config.id, {
       onSuccess: () => message.success("Đã xóa cấu hình lương"),
-      onError: () => message.error("Xóa thất bại. Vui lòng thử lại."),
+      onError: (err) => message.error(extractErrorMessage(err, "Xóa thất bại. Vui lòng thử lại.")),
       onSettled: () => setDeletingId(undefined),
     });
   }
@@ -134,6 +129,7 @@ export function SalaryConfig() {
         columns={COLUMNS(handleDelete, deletingId)}
         dataSource={data?.items}
         loading={isLoading || isFetching}
+        scroll={{ x: 'max-content' }}
         pagination={{
           current: data?.pagination.page ?? filters.page,
           pageSize: data?.pagination.limit ?? filters.limit,

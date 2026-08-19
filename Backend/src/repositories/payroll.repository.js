@@ -15,6 +15,11 @@ class PayrollRepository {
     return Payroll.findOne({ user: userId, month, year });
   }
 
+  /** Toàn bộ bảng lương của 1 user trong 1 năm (tối đa 12 bản ghi) — dùng cho tổng quan năm. */
+  async findByUserYear(userId, year) {
+    return Payroll.find({ user: userId, year }).sort({ month: 1 });
+  }
+
   async updateById(id, updateData) {
     return Payroll.findByIdAndUpdate(id, updateData, { new: true, runValidators: true }).populate(
       "user",

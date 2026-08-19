@@ -56,4 +56,16 @@ const updateProfileValidator = [
   baseSalaryValidator,
 ];
 
-module.exports = { createUserValidator, adminUpdateUserValidator, updateProfileValidator };
+const changePasswordValidator = [
+  body("currentPassword").notEmpty().withMessage("Vui lòng nhập mật khẩu hiện tại"),
+  body("newPassword")
+    .isLength({ min: 6 })
+    .withMessage("Mật khẩu mới phải có ít nhất 6 ký tự"),
+];
+
+module.exports = {
+  createUserValidator,
+  adminUpdateUserValidator,
+  updateProfileValidator,
+  changePasswordValidator,
+};

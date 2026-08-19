@@ -41,8 +41,8 @@ const buttonSizing = {
  * correct across all 3 themes without a separate token block per theme.
  */
 const menuSizing = {
-  itemHeight: 44,
-  itemMarginBlock: 4,
+  itemHeight: 46,
+  itemMarginBlock: 6,
   itemMarginInline: 12,
   itemBorderRadius: 10,
   iconSize: 18,
@@ -82,7 +82,16 @@ export const antdThemes: Record<ThemeName, ThemeConfig> = {
   pink: {
     token: {
       ...lightLayout,
-      colorPrimary: "#ffc2d1",
+      // #ec4899 (~3.5:1 contrast on white, ngang tầm với xanh mặc định của
+      // antd) — pastel nhạt hơn (VD #ffc2d1) gần như vô hình khi dùng làm
+      // viền/chữ trên nền trắng, không đạt chuẩn "chỉnh chu" cho UI thật.
+      colorPrimary: "#ec4899",
+      // colorBorder/colorBorderSecondary là 2 token gốc antd dùng cho HẦU HẾT
+      // border trong toàn bộ thư viện (Input, Select, DatePicker, Button,
+      // Card, Table, Divider, Tabs...) — set ở đây để toàn bộ border antd
+      // theo màu hồng cùng lúc, thay vì phải vá riêng từng component.
+      colorBorder: "#ec4899",
+      colorBorderSecondary: "#f9a8d4",
     },
     components: componentSizing,
   },

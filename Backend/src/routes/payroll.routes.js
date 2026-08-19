@@ -10,6 +10,7 @@ const router = express.Router();
 
 router.get("/me", authenticate, payrollController.listMyPayrolls);
 router.get("/me/overview", authenticate, payrollController.getMyMonthOverview);
+router.get("/me/yearly-overview", authenticate, payrollController.getMyYearlyOverview);
 
 router.get("/", authenticate, authorize(ROLES.ADMIN), payrollController.listPayrolls);
 router.get("/:id", authenticate, authorize(ROLES.ADMIN), payrollController.getPayrollById);

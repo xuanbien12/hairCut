@@ -11,6 +11,12 @@ const CUSTOMER_UPDATABLE_FIELDS = ["name", "phone", "source"];
 
 class CustomerService {
   async createCustomer({ name, phone }) {
+    if (phone) {
+      const existing = await customerRepository.findByPhone(phone);
+      if (existing) {
+        throw ApiError.conflict("Số điện thoại đã được dùng cho khách hàng khác");
+      }
+    }
     const customer = await customerRepository.create({ name, phone });
     return customer.toSafeObject();
   }
@@ -25,8 +31,15 @@ class CustomerService {
       search: query.search,
     });
 
+    const statsByCustomerId = await orderRepository.getStatsForCustomerIds(
+      customers.map((c) => c.id)
+    );
+
     return {
-      items: customers.map((c) => c.toSafeObject()),
+      items: customers.map((c) => {
+        const stats = statsByCustomerId.get(String(c.id)) || { totalOrders: 0, lastPurchaseAt: null };
+        return { ...c.toSafeObject(), ...stats };
+      }),
       pagination: {
         page,
         limit,
@@ -46,6 +59,12 @@ class CustomerService {
 
   async updateCustomer(id, payload) {
     const updateData = pick(payload, CUSTOMER_UPDATABLE_FIELDS);
+    if (updateData.phone) {
+      const existing = await customerRepository.findByPhone(updateData.phone, id);
+      if (existing) {
+        throw ApiError.conflict("Số điện thoại đã được dùng cho khách hàng khác");
+      }
+    }
     const updated = await customerRepository.updateById(id, updateData);
     if (!updated) {
       throw ApiError.notFound("Không tìm thấy khách hàng");
@@ -121,6 +140,36 @@ class CustomerService {
         },
       },
     };
+  }
+
+  /**
+   * Dashboard nhân viên: tổng số khách hàng + 2 bảng xếp hạng (mua nhiều
+   * lần nhất / mua tổng giá trị lớn nhất, chỉ tính đơn completed). `year`/
+   * `month` optional — có `year` thì xếp hạng thu hẹp về đúng năm đó (thêm
+   * `month` thì thu hẹp tiếp về đúng tháng), không có thì xếp hạng trên
+   * toàn bộ lịch sử. totalCustomers luôn là tổng toàn hệ thống, không theo
+   * khoảng thời gian lọc (khách hàng không "thuộc về" 1 tháng/năm).
+   */
+  async getTopCustomers(query = {}) {
+    const limit = Math.min(Math.max(parseInt(query.limit, 10) || 5, 1), 20);
+    const year = parseInt(query.year, 10) || undefined;
+    const month = parseInt(query.month, 10) || undefined;
+
+    let fromDate;
+    let toDate;
+    if (year) {
+      const m = month && month >= 1 && month <= 12 ? month : undefined;
+      fromDate = m ? new Date(Date.UTC(year, m - 1, 1, 0, 0, 0, 0)) : new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
+      toDate = m
+        ? new Date(Date.UTC(year, m, 0, 23, 59, 59, 999))
+        : new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
+    }
+
+    const [totalCustomers, top] = await Promise.all([
+      customerRepository.count(),
+      orderRepository.getTopCustomers(limit, fromDate, toDate),
+    ]);
+    return { totalCustomers, ...top };
   }
 }
 
